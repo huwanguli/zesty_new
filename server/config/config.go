@@ -44,7 +44,7 @@ func Load() *Config {
 			Password: "www.184WYOP.com", DBName: "zest_platform", Charset: "utf8mb4",
 		},
 		RabbitMQ: RabbitMQConfig{
-			URL: "amqp://guest:guest@localhost:5672",
+			URL:      "amqp://Kanon:231310627@localhost:5672",
 			Exchange: "test_jobs", ResultQueue: "test_results",
 		},
 		JWT: JWTConfig{Secret: "change-me-in-production", ExpireHours: 24},

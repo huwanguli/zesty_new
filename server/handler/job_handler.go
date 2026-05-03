@@ -1,0 +1,57 @@
+package handler
+
+import (
+	"strconv"
+
+	"zest-server/service"
+	"zest-server/util"
+
+	"github.com/gin-gonic/gin"
+)
+
+type JobHandler struct {
+	svc *service.JobService
+}
+
+func NewJobHandler(svc *service.JobService) *JobHandler {
+	return &JobHandler{svc: svc}
+}
+
+func (h *JobHandler) Run(c *gin.Context) {
+	var req struct {
+		CaseIDs []uint `json:"case_ids" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.BadRequest(c, err.Error())
+		return
+	}
+	userID := c.GetUint("user_id")
+	jobID, err := h.svc.RunJob(req.CaseIDs, userID)
+	if err != nil {
+		util.InternalError(c, err.Error())
+		return
+	}
+	util.Success(c, gin.H{"job_id": jobID})
+}
+
+func (h *JobHandler) Status(c *gin.Context) {
+	jobID := c.Param("id")
+	status, err := h.svc.GetJobStatus(jobID)
+	if err != nil {
+		util.NotFound(c, err.Error())
+		return
+	}
+	util.Success(c, status)
+}
+
+func (h *JobHandler) List(c *gin.Context) {
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("page_size", "20"))
+	userID := c.GetUint("user_id")
+	jobs, total, err := h.svc.ListJobs(userID, page, pageSize)
+	if err != nil {
+		util.InternalError(c, err.Error())
+		return
+	}
+	util.Success(c, gin.H{"list": jobs, "total": total})
+}

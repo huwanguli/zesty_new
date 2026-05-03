@@ -11,7 +11,11 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func Setup(cfg *config.Config) *gin.Engine {
+type Services struct {
+	Job *service.JobService
+}
+
+func Setup(cfg *config.Config) (*gin.Engine, *Services) {
 	if cfg.Server.Mode == "release" {
 		gin.SetMode(gin.ReleaseMode)
 	}
@@ -33,6 +37,10 @@ func Setup(cfg *config.Config) *gin.Engine {
 	caseSvc := service.NewCaseService(caseRepo)
 	caseH := handler.NewCaseHandler(caseSvc)
 
+	jobRepo := repository.NewJobRepo(db)
+	jobSvc := service.NewJobService(jobRepo, caseRepo)
+	jobH := handler.NewJobHandler(jobSvc)
+
 	api := r.Group("/api")
 	{
 		auth := api.Group("/auth")
@@ -50,7 +58,15 @@ func Setup(cfg *config.Config) *gin.Engine {
 			cases.PUT("/:id", caseH.Update)
 			cases.DELETE("/:id", caseH.Delete)
 		}
+
+		jobs := api.Group("/jobs")
+		jobs.Use(middleware.AuthRequired())
+		{
+			jobs.GET("", jobH.List)
+			jobs.POST("/run", jobH.Run)
+			jobs.GET("/:id", jobH.Status)
+		}
 	}
 
-	return r
+	return r, &Services{Job: jobSvc}
 }

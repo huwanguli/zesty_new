@@ -214,7 +214,69 @@ curl -X DELETE http://localhost:9090/api/cases/1 \
 
 ---
 
-## 3. 端到端测试
+## 3. 任务管理 `/jobs`
+
+> 需要认证：`Authorization: Bearer <token>`
+
+### 3.1 触发执行
+
+```
+POST /api/jobs/run
+```
+
+```json
+// Request
+{ "case_ids": [1, 2, 3] }
+
+// Success
+{ "code": 0, "data": { "job_id": "550e8400-..." }, "msg": "success" }
+```
+
+```bash
+curl -X POST http://localhost:9090/api/jobs/run \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{"case_ids":[1,2,3]}'
+```
+
+### 3.2 任务状态
+
+```
+GET /api/jobs/:job_id
+```
+
+```json
+{
+  "code": 0,
+  "data": {
+    "job": { "job_id": "xxx", "status": "running", "total": 3, "passed": 1, "failed": 0 },
+    "results": [
+      { "case_key": "get_ip", "status": "passed", "duration_ms": 234, "extracts": {...} }
+    ]
+  },
+  "msg": "success"
+}
+```
+
+```bash
+curl http://localhost:9090/api/jobs/550e8400-... \
+  -H "Authorization: Bearer <token>" | jq
+```
+
+### 3.3 历史列表
+
+```
+GET /api/jobs?page=1&page_size=20
+```
+
+```bash
+curl "http://localhost:9090/api/jobs?page=1&page_size=20" \
+  -H "Authorization: Bearer <token>" | jq
+```
+
+---
+
+## 4. 端到端测试
 
 ```bash
 # 1. 注册/登录
@@ -222,7 +284,7 @@ TOKEN=$(curl -s -X POST http://localhost:9090/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"123456"}' | jq -r '.data.token')
 
-# 2. 创建用例
+# 3. 创建用例
 curl -X POST http://localhost:9090/api/cases \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $TOKEN" \
@@ -238,15 +300,28 @@ curl -X POST http://localhost:9090/api/cases \
     ]
   }'
 
-# 3. 查看用例
-curl "http://localhost:9090/api/cases?page=1" \
+# 4. 触发执行
+curl -X POST http://localhost:9090/api/jobs/run \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{"case_ids":[1]}'
+
+# 5. 轮询查看执行进度
+curl http://localhost:9090/api/jobs/<job_id> \
   -H "Authorization: Bearer $TOKEN" | jq
 ```
 
 ---
 
-## 4. 启动
+## 5. 启动
 
 ```bash
+# 1. 启动 RabbitMQ (docker)
+docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:3-management
+
+# 2. 启动 Zest 执行端
+cd api_test && go run ./cmd/zest serve
+
+# 3. 启动 API 管理端
 cd server && go run ./cmd/server
 ```

@@ -24,13 +24,13 @@ func setupTest(t *testing.T) http.Handler {
 	if err != nil {
 		t.Fatalf("failed to open test db: %v", err)
 	}
-	db.AutoMigrate(&model.User{}, &model.TestCase{})
+	db.AutoMigrate(&model.User{}, &model.TestCase{}, &model.TestJob{}, &model.JobResult{})
 	database.DB = db
 
 	cfg := config.Load()
 	cfg.Server.Mode = "release"
 	cfg.JWT.Secret = "test-secret"
-	ginEngine := router.Setup(cfg)
+	ginEngine, _ := router.Setup(cfg)
 	return ginEngine
 }
 
