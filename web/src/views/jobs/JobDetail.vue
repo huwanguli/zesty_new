@@ -29,7 +29,24 @@
           <span :class="'badge-'+row.status">{{ row.status }}</span>
         </template>
       </el-table-column>
-      <el-table-column prop="error_message" label="错误信息" min-width="180" />
+      <el-table-column prop="error_message" label="错误信息" min-width="200">
+        <template #default="{ row }">
+          <div v-if="row.error_message" style="color:var(--red)">{{ row.error_message }}</div>
+          <template v-if="row.response_snapshot">
+            <el-popover placement="bottom" :width="400" trigger="click">
+              <template #reference>
+                <el-button size="small" style="margin-top:2px" v-if="row.status === 'failed'">查看响应</el-button>
+              </template>
+              <div style="max-height:300px;overflow:auto">
+                <div style="color:var(--text-muted);font-size:12px;margin-bottom:4px">
+                  状态码: {{ row.response_snapshot.status_code }}
+                </div>
+                <pre style="font-family:var(--font-mono);font-size:12px;color:var(--text-primary);white-space:pre-wrap;word-break:break-all">{{ JSON.stringify(row.response_snapshot.body || row.response_snapshot.raw, null, 2) }}</pre>
+              </div>
+            </el-popover>
+          </template>
+        </template>
+      </el-table-column>
       <el-table-column prop="duration_ms" label="耗时" width="90">
         <template #default="{ row }">{{ row.duration_ms }}ms</template>
       </el-table-column>

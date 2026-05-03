@@ -27,6 +27,10 @@ type CaseResult struct {
 	TotalDurationMs int64 `json:"total_duration_ms,omitempty"`
 	// 仅请求
 	RequestDurationMs int64 `json:"request_duration_ms,omitempty"`
+	// 响应快照（失败时用于调试）
+	StatusCode int                    `json:"status_code,omitempty"`
+	RespBody   map[string]interface{} `json:"resp_body,omitempty"`
+	RespRaw    string                 `json:"resp_raw,omitempty"`
 }
 
 func RunCase(tc *model.TestCase) CaseResult {
@@ -112,6 +116,9 @@ func RunCase(tc *model.TestCase) CaseResult {
 			Passed:    false,
 			Error:     err.Error(),
 			ErrorCode: string(zerr.RuntimeError),
+			StatusCode: resp.StatusCode,
+			RespBody:   resp.BodyJSON,
+			RespRaw:    string(resp.BodyRaw),
 		}
 	}
 
@@ -125,6 +132,9 @@ func RunCase(tc *model.TestCase) CaseResult {
 				Passed:    false,
 				ErrorCode: string(zerr.RuntimeError),
 				Error:     "extract failed: " + err.Error(),
+				StatusCode: resp.StatusCode,
+				RespBody:   resp.BodyJSON,
+				RespRaw:    string(resp.BodyRaw),
 			}
 		}
 		extracts[varName] = v
@@ -136,6 +146,9 @@ func RunCase(tc *model.TestCase) CaseResult {
 		ErrorCode: "",
 		Error:     "",
 		Extracts:  extracts,
+		StatusCode: resp.StatusCode,
+		RespBody:   resp.BodyJSON,
+		RespRaw:    string(resp.BodyRaw),
 	}
 
 	if isTimingEnabled() {

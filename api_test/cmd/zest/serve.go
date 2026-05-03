@@ -174,6 +174,13 @@ func publishResult(ch *amqp.Channel, jobID string, ce runner.CaseExecution, elap
 	if ce.Result.Error != "" {
 		msg.ErrorMessage = ce.Result.Error
 	}
+	if r := ce.Result; r.RespBody != nil || r.RespRaw != "" {
+		msg.ResponseSnapshot = map[string]interface{}{
+			"status_code": r.StatusCode,
+			"body":        r.RespBody,
+			"raw":         r.RespRaw,
+		}
+	}
 
 	body, err := mq.MarshalResult(msg)
 	if err != nil {
