@@ -73,18 +73,20 @@
       </div>
 
       <div class="form-section">
-        <div class="form-section-title">其他</div>
+        <div class="form-section-title">变量与提取</div>
         <div class="form-field">
-          <label class="field-label">变量 (JSON)</label>
+          <label class="field-label">请求变量 <span class="hint">— 在 Path / Headers 中用 ${'{'}变量名} 引用</span></label>
           <el-input v-model="varsStr" type="textarea" :rows="2" placeholder='{"token":"xxx","page":1}' />
         </div>
         <div class="form-field" style="margin-top:12px">
-          <label class="field-label">提取规则 (JSON)</label>
-          <el-input v-model="extractStr" type="textarea" :rows="2" placeholder='{"token":"body.data.token"}' />
+          <label class="field-label">提取规则 <span class="hint">— 从响应提取变量，供依赖此用例的其他用例 ${'{'}引用}</span></label>
+          <el-input v-model="extractStr" type="textarea" :rows="2" placeholder='{"token":"body.data.token","user_id":"body.data.id"}' />
         </div>
         <div class="form-field" style="margin-top:12px">
-          <label class="field-label">依赖 (needs)</label>
-          <el-select v-model="form.needs" multiple filterable allow-create placeholder="依赖的 case_key" style="width:100%" />
+          <label class="field-label">依赖的用例 <span class="hint">— 被依赖用例需先执行，其提取的变量通过 ${'{'}xxx} 引用</span></label>
+          <el-select v-model="form.needs" multiple filterable allow-create placeholder="选择或输入 case_key" style="width:100%">
+            <el-option v-for="k in availableNeeds" :key="k" :value="k" :label="k" />
+          </el-select>
         </div>
       </div>
 
@@ -99,15 +101,21 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getCase, createCase, updateCase } from '../../api/endpoints'
+import { getCase, getCases, createCase, updateCase } from '../../api/endpoints'
 import { ElMessage } from 'element-plus'
 
 const route = useRoute(); const router = useRouter()
 const isCreate = computed(() => route.params.id === 'new')
 const saving = ref(false)
+const allCaseKeys = ref([])
 
 const ruleTypes = ['equals','not_equals','contains','not_contains','exists','not_exists','in','not_in','regex_match','greater_than','greater_or_equals','less_than','less_or_equals','length_equals']
 const ruleKeys = ref([])
+
+const availableNeeds = computed(() => {
+  const own = isCreate.value ? '' : form.case_key
+  return allCaseKeys.value.filter(k => k !== own)
+})
 
 const form = reactive({
   case_key:'', name:'', description:'', base_url:'', method:'GET', path:'/',
@@ -142,6 +150,11 @@ async function submit() {
 }
 
 onMounted(async () => {
+  try {
+    const res = await getCases(1, 500)
+    allCaseKeys.value = (res.data.data.list || res.data.data || []).map(c => c.case_key)
+  } catch {}
+
   if (!isCreate.value) {
     try {
       const res = await getCase(route.params.id); const d = res.data.data
@@ -164,6 +177,7 @@ onMounted(async () => {
 .form-field { flex: 1; }
 .field-label { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 4px; font-weight: 500; }
 .req { color: var(--red); }
+.hint { color: var(--text-muted); font-weight: 400; font-size: 12px; }
 .kv-row { display: flex; gap: 8px; margin-bottom: 4px; align-items: center; }
 .kv-key { flex: 1; }
 .kv-row .el-input { flex: 3; }
