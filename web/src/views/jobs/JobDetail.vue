@@ -29,21 +29,14 @@
           <span :class="'badge-'+row.status">{{ row.status }}</span>
         </template>
       </el-table-column>
-      <el-table-column prop="error_message" label="错误信息" min-width="200">
+      <el-table-column prop="error_message" label="错误信息" min-width="250">
         <template #default="{ row }">
-          <div v-if="row.error_message" style="color:var(--red)">{{ row.error_message }}</div>
+          <div v-if="row.error_message" style="color:var(--red);font-size:13px;margin-bottom:4px">{{ row.error_message }}</div>
           <template v-if="row.response_snapshot">
-            <el-popover placement="bottom" :width="400" trigger="click">
-              <template #reference>
-                <el-button size="small" style="margin-top:2px" v-if="row.status === 'failed'">查看响应</el-button>
-              </template>
-              <div style="max-height:300px;overflow:auto">
-                <div style="color:var(--text-muted);font-size:12px;margin-bottom:4px">
-                  状态码: {{ row.response_snapshot.status_code }}
-                </div>
-                <pre style="font-family:var(--font-mono);font-size:12px;color:var(--text-primary);white-space:pre-wrap;word-break:break-all">{{ JSON.stringify(row.response_snapshot.body || row.response_snapshot.raw, null, 2) }}</pre>
-              </div>
-            </el-popover>
+            <div style="color:var(--text-muted);font-size:11px;margin-bottom:2px">
+              状态码: <span :style="row.response_snapshot.status_code >= 400 ? 'color:var(--red)' : 'color:var(--green)'">{{ row.response_snapshot.status_code }}</span>
+            </div>
+            <pre class="resp-preview">{{ formatResp(row.response_snapshot) }}</pre>
           </template>
         </template>
       </el-table-column>
@@ -83,10 +76,25 @@ async function load() {
 
 onMounted(() => { load(); timer = setInterval(load, 2000) })
 onUnmounted(() => clearInterval(timer))
+
+function formatResp(snapshot) {
+  try {
+    const body = snapshot.body || snapshot.raw
+    if (typeof body === 'object') return JSON.stringify(body, null, 2)
+    return String(body).substring(0, 500)
+  } catch { return '' }
+}
 </script>
 
 <style scoped>
 .job-summary { display: flex; gap: 32px; padding: 16px 20px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); margin-bottom: 4px; }
 .summary-item { display: flex; flex-direction: column; gap: 4px; }
 .summary-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.resp-preview {
+  font-family: var(--font-mono); font-size: 11px; line-height: 1.4;
+  color: var(--text-secondary); background: var(--bg-secondary);
+  padding: 6px 8px; border-radius: var(--radius); border: 1px solid var(--border);
+  max-height: 140px; overflow: auto; white-space: pre-wrap; word-break: break-all;
+  margin: 0;
+}
 </style>
