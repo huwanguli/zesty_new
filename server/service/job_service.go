@@ -130,22 +130,9 @@ func (s *JobService) HandleResult(result *mq.ResultMsg) {
 		now := time.Now()
 		job.Status = "completed"
 		job.FinishedAt = &now
-
-		results, _ := s.jobRepo.FindResults(result.JobID)
-		passed, failed, skipped := 0, 0, 0
-		for _, r := range results {
-			switch r.Status {
-			case "passed":
-				passed++
-			case "failed":
-				failed++
-			case "skipped":
-				skipped++
-			}
-		}
-		job.Passed = passed
-		job.Failed = failed
-		job.Skipped = skipped
+		job.Passed = result.Passed
+		job.Failed = result.Failed
+		job.Skipped = result.Skipped
 		_ = s.jobRepo.UpdateJob(job)
 	}
 }

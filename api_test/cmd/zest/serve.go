@@ -109,6 +109,10 @@ func processJob(ch *amqp.Channel, job *mq.JobMsg) {
 	doneMsg := &mq.ResultMsg{
 		JobID:     job.JobID,
 		EventType: "job_done",
+		Total:     total,
+		Passed:    passed,
+		Failed:    failed,
+		Skipped:   total - passed - failed,
 	}
 	body, _ := mq.MarshalResult(doneMsg)
 	ch.Publish("", "test_results", false, false, amqp.Publishing{

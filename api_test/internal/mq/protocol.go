@@ -40,16 +40,20 @@ type SuiteConfig struct {
 }
 
 type ResultMsg struct {
-	JobID           string                 `json:"job_id"`
-	CaseKey         string                 `json:"case_key"`
-	CaseName        string                 `json:"case_name"`
-	Status          string                 `json:"status"`
-	ErrorMessage    string                 `json:"error_message"`
-	Extracts        map[string]interface{} `json:"extracts"`
-	RequestSnapshot map[string]interface{} `json:"request_snapshot"`
+	JobID            string                 `json:"job_id"`
+	CaseKey          string                 `json:"case_key"`
+	CaseName         string                 `json:"case_name"`
+	Status           string                 `json:"status"`
+	ErrorMessage     string                 `json:"error_message"`
+	Extracts         map[string]interface{} `json:"extracts"`
+	RequestSnapshot  map[string]interface{} `json:"request_snapshot"`
 	ResponseSnapshot map[string]interface{} `json:"response_snapshot"`
-	DurationMs      int64                  `json:"duration_ms"`
-	EventType       string                 `json:"event_type"`
+	DurationMs       int64                  `json:"duration_ms"`
+	EventType        string                 `json:"event_type"`
+	Total            int                    `json:"total,omitempty"`
+	Passed           int                    `json:"passed,omitempty"`
+	Failed           int                    `json:"failed,omitempty"`
+	Skipped          int                    `json:"skipped,omitempty"`
 }
 
 func ParseJob(data []byte) (*JobMsg, error) {

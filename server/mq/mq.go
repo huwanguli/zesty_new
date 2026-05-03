@@ -115,6 +115,10 @@ type ResultMsg struct {
 	ResponseSnapshot map[string]interface{} `json:"response_snapshot"`
 	DurationMs       int64                  `json:"duration_ms"`
 	EventType        string                 `json:"event_type"`
+	Total            int                    `json:"total,omitempty"`
+	Passed           int                    `json:"passed,omitempty"`
+	Failed           int                    `json:"failed,omitempty"`
+	Skipped          int                    `json:"skipped,omitempty"`
 }
 
 type ResultHandler func(result *ResultMsg)
