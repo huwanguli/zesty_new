@@ -19,14 +19,25 @@ func NewJobHandler(svc *service.JobService) *JobHandler {
 
 func (h *JobHandler) Run(c *gin.Context) {
 	var req struct {
-		CaseIDs []uint `json:"case_ids" binding:"required"`
+		CaseIDs []uint `json:"case_ids"`
+		SuiteID *uint  `json:"suite_id"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		util.BadRequest(c, err.Error())
 		return
 	}
 	userID := c.GetUint("user_id")
-	jobID, err := h.svc.RunJob(req.CaseIDs, userID)
+	var jobID string
+	var err error
+	if req.SuiteID != nil {
+		jobID, err = h.svc.RunSuite(*req.SuiteID, userID)
+	} else {
+		if len(req.CaseIDs) == 0 {
+			util.BadRequest(c, "case_ids or suite_id required")
+			return
+		}
+		jobID, err = h.svc.RunJob(req.CaseIDs, userID)
+	}
 	if err != nil {
 		util.InternalError(c, err.Error())
 		return

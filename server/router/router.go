@@ -37,8 +37,12 @@ func Setup(cfg *config.Config) (*gin.Engine, *Services) {
 	caseSvc := service.NewCaseService(caseRepo)
 	caseH := handler.NewCaseHandler(caseSvc)
 
+	suiteRepo := repository.NewSuiteRepo(db)
+	suiteSvc := service.NewSuiteService(suiteRepo, caseRepo)
+	suiteH := handler.NewSuiteHandler(suiteSvc)
+
 	jobRepo := repository.NewJobRepo(db)
-	jobSvc := service.NewJobService(jobRepo, caseRepo)
+	jobSvc := service.NewJobService(jobRepo, caseRepo, suiteRepo)
 	jobH := handler.NewJobHandler(jobSvc)
 
 	api := r.Group("/api")
@@ -57,6 +61,18 @@ func Setup(cfg *config.Config) (*gin.Engine, *Services) {
 			cases.POST("", caseH.Create)
 			cases.PUT("/:id", caseH.Update)
 			cases.DELETE("/:id", caseH.Delete)
+		}
+
+		suites := api.Group("/suites")
+		suites.Use(middleware.AuthRequired())
+		{
+			suites.GET("", suiteH.List)
+			suites.GET("/:id", suiteH.Get)
+			suites.POST("", suiteH.Create)
+			suites.PUT("/:id", suiteH.Update)
+			suites.DELETE("/:id", suiteH.Delete)
+			suites.POST("/:id/cases", suiteH.AddCase)
+			suites.DELETE("/:id/cases/:caseId", suiteH.RemoveCase)
 		}
 
 		jobs := api.Group("/jobs")

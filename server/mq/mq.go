@@ -89,6 +89,9 @@ type SuiteConfig struct {
 }
 
 func PublishJob(routingKey string, job *JobMsg) error {
+	if ch == nil {
+		return fmt.Errorf("mq not initialized")
+	}
 	body, err := json.Marshal(job)
 	if err != nil {
 		return fmt.Errorf("marshal job: %w", err)
@@ -124,6 +127,9 @@ type ResultMsg struct {
 type ResultHandler func(result *ResultMsg)
 
 func ConsumeResults(handler ResultHandler) error {
+	if ch == nil {
+		return fmt.Errorf("mq not initialized")
+	}
 	msgs, err := ch.Consume(resultQueue, "", false, false, false, false, nil)
 	if err != nil {
 		return fmt.Errorf("consume: %w", err)

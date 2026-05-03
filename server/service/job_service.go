@@ -1,6 +1,7 @@
 package service
 
 import (
+	"fmt"
 	"time"
 
 	"zest-server/mq"
@@ -11,15 +12,32 @@ import (
 )
 
 type JobService struct {
-	jobRepo  *repository.JobRepo
-	caseRepo *repository.CaseRepo
+	jobRepo   *repository.JobRepo
+	caseRepo  *repository.CaseRepo
+	suiteRepo *repository.SuiteRepo
 }
 
-func NewJobService(jobRepo *repository.JobRepo, caseRepo *repository.CaseRepo) *JobService {
-	return &JobService{jobRepo: jobRepo, caseRepo: caseRepo}
+func NewJobService(jobRepo *repository.JobRepo, caseRepo *repository.CaseRepo, suiteRepo *repository.SuiteRepo) *JobService {
+	return &JobService{jobRepo: jobRepo, caseRepo: caseRepo, suiteRepo: suiteRepo}
 }
 
 func (s *JobService) RunJob(caseIDs []uint, userID uint) (string, error) {
+	return s.run(caseIDs, userID, nil)
+}
+
+func (s *JobService) RunSuite(suiteID, userID uint) (string, error) {
+	suiteIDPtr := &suiteID
+	caseIDs, err := s.suiteRepo.LoadCaseIDs(suiteID)
+	if err != nil {
+		return "", err
+	}
+	if len(caseIDs) == 0 {
+		return "", fmt.Errorf("suite %d has no cases", suiteID)
+	}
+	return s.run(caseIDs, userID, suiteIDPtr)
+}
+
+func (s *JobService) run(caseIDs []uint, userID uint, suiteID *uint) (string, error) {
 	jobID := uuid.New().String()
 
 	cases := make([]mq.CaseDef, 0, len(caseIDs))
@@ -49,11 +67,20 @@ func (s *JobService) RunJob(caseIDs []uint, userID uint) (string, error) {
 		runType = "single"
 	}
 
+	failFast := false
+	if suiteID != nil {
+		suite, err := s.suiteRepo.FindByID(*suiteID)
+		if err == nil {
+			failFast = suite.FailFast
+		}
+	}
+
 	now := time.Now()
 	job := &model.TestJob{
 		JobID:       jobID,
 		JobType:     "api",
 		RunType:     runType,
+		SuiteID:     suiteID,
 		Total:       len(cases),
 		Status:      "pending",
 		TriggeredBy: userID,
@@ -70,12 +97,14 @@ func (s *JobService) RunJob(caseIDs []uint, userID uint) (string, error) {
 		Env:     mq.EnvConfig{},
 		Cases:   cases,
 		SuiteConf: mq.SuiteConfig{
-			FailFast: false,
+			FailFast: failFast,
 		},
 	}
 
 	if err := mq.PublishJob("test.job.api", jobMsg); err != nil {
-		return "", err
+		job.Status = "pending"
+		_ = s.jobRepo.UpdateJob(job)
+		return jobID, nil
 	}
 
 	job.Status = "running"

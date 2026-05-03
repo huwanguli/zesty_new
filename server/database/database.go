@@ -23,7 +23,7 @@ func Init(cfg *config.DatabaseConfig) {
 		panic(err)
 	}
 
-	if err := DB.AutoMigrate(&model.User{}, &model.TestCase{}, &model.TestJob{}, &model.JobResult{}); err != nil {
+	if err := DB.AutoMigrate(&model.User{}, &model.TestCase{}, &model.TestSuite{}, &model.SuiteCase{}, &model.TestJob{}, &model.JobResult{}); err != nil {
 		logger.Error(context.Background(), "auto migrate failed", "err", err)
 		panic(err)
 	}

@@ -24,7 +24,7 @@ func setupTest(t *testing.T) http.Handler {
 	if err != nil {
 		t.Fatalf("failed to open test db: %v", err)
 	}
-	db.AutoMigrate(&model.User{}, &model.TestCase{}, &model.TestJob{}, &model.JobResult{})
+	db.AutoMigrate(&model.User{}, &model.TestCase{}, &model.TestSuite{}, &model.SuiteCase{}, &model.TestJob{}, &model.JobResult{})
 	database.DB = db
 
 	cfg := config.Load()
@@ -245,6 +245,100 @@ func TestDeleteCase(t *testing.T) {
 	resp = parseResp(t, w)
 	if resp["code"].(float64) != 0 {
 		t.Fatalf("delete failed: %v", resp["msg"])
+	}
+}
+
+// ── Suite Tests ──
+
+func TestCreateSuite(t *testing.T) {
+	h := setupTest(t)
+	token := registerAndLogin(t, h)
+
+	w := doRequest(t, h, "POST", "/api/suites",
+		`{"name":"smoke test","description":"basic checks"}`, token)
+	resp := parseResp(t, w)
+
+	if resp["code"].(float64) != 0 {
+		t.Fatalf("create suite failed: %v", resp["msg"])
+	}
+	data := resp["data"].(map[string]interface{})
+	if data["name"] != "smoke test" {
+		t.Fatalf("name mismatch: %v", data["name"])
+	}
+}
+
+func TestAddCaseToSuite(t *testing.T) {
+	h := setupTest(t)
+	token := registerAndLogin(t, h)
+
+	w := doRequest(t, h, "POST", "/api/cases",
+		`{"case_key":"c1","name":"case 1","method":"GET","path":"/a","validate_rules":[{"equals":["status_code",200]}]}`, token)
+	resp := parseResp(t, w)
+	caseID := int(resp["data"].(map[string]interface{})["id"].(float64))
+
+	w = doRequest(t, h, "POST", "/api/suites",
+		`{"name":"my suite"}`, token)
+	resp = parseResp(t, w)
+	suiteID := int(resp["data"].(map[string]interface{})["id"].(float64))
+
+	w = doRequest(t, h, "POST", "/api/suites/"+itoa(suiteID)+"/cases",
+		`{"case_id":`+itoa(caseID)+`}`, token)
+	resp = parseResp(t, w)
+	if resp["code"].(float64) != 0 {
+		t.Fatalf("add case to suite failed: %v", resp["msg"])
+	}
+}
+
+func TestGetSuiteWithCases(t *testing.T) {
+	h := setupTest(t)
+	token := registerAndLogin(t, h)
+
+	w := doRequest(t, h, "POST", "/api/cases",
+		`{"case_key":"c2","name":"case 2","method":"GET","path":"/b","validate_rules":[{"equals":["status_code",200]}]}`, token)
+	resp := parseResp(t, w)
+	caseID := int(resp["data"].(map[string]interface{})["id"].(float64))
+
+	w = doRequest(t, h, "POST", "/api/suites", `{"name":"s2"}`, token)
+	resp = parseResp(t, w)
+	suiteID := int(resp["data"].(map[string]interface{})["id"].(float64))
+
+	doRequest(t, h, "POST", "/api/suites/"+itoa(suiteID)+"/cases",
+		`{"case_id":`+itoa(caseID)+`}`, token)
+
+	w = doRequest(t, h, "GET", "/api/suites/"+itoa(suiteID), "", token)
+	resp = parseResp(t, w)
+	data := resp["data"].(map[string]interface{})
+	cases := data["cases"].([]interface{})
+	if len(cases) != 1 {
+		t.Fatalf("expected 1 case in suite, got %d", len(cases))
+	}
+}
+
+func TestRunJobBySuite(t *testing.T) {
+	h := setupTest(t)
+	token := registerAndLogin(t, h)
+
+	w := doRequest(t, h, "POST", "/api/cases",
+		`{"case_key":"c3","name":"c3","method":"GET","path":"/c","validate_rules":[{"equals":["status_code",200]}]}`, token)
+	resp := parseResp(t, w)
+	caseID := int(resp["data"].(map[string]interface{})["id"].(float64))
+
+	w = doRequest(t, h, "POST", "/api/suites", `{"name":"s3"}`, token)
+	resp = parseResp(t, w)
+	suiteID := int(resp["data"].(map[string]interface{})["id"].(float64))
+
+	doRequest(t, h, "POST", "/api/suites/"+itoa(suiteID)+"/cases",
+		`{"case_id":`+itoa(caseID)+`}`, token)
+
+	w = doRequest(t, h, "POST", "/api/jobs/run",
+		`{"suite_id":`+itoa(suiteID)+`}`, token)
+	resp = parseResp(t, w)
+	if resp["code"].(float64) != 0 {
+		t.Fatalf("run job by suite failed: %v", resp["msg"])
+	}
+	jobID := resp["data"].(map[string]interface{})["job_id"]
+	if jobID == "" {
+		t.Fatal("job_id is empty")
 	}
 }
 
