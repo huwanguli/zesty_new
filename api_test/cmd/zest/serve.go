@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"log/slog"
-	"time"
 
 	"Zest/internal/mq"
 	"Zest/internal/model"
@@ -53,6 +52,7 @@ func runServe(cfg serveConfig) error {
 	}
 
 	runner.SetSuiteWorkers(cfg.workers)
+	runner.SetTimingEnabled(true)
 
 	slog.Info("zest serve started", "queue", cfg.queueName, "workers", cfg.workers)
 
@@ -73,46 +73,23 @@ func runServe(cfg serveConfig) error {
 }
 
 func processJob(ch *amqp.Channel, job *mq.JobMsg) {
-	sharedVars := make(map[string]interface{})
-	total := len(job.Cases)
-	passed := 0
-	failed := 0
-
-	for i, c := range job.Cases {
-		tc := buildTestCase(c, sharedVars)
-		start := time.Now()
-		result := runner.RunCase(tc)
-		elapsed := time.Since(start).Milliseconds()
-
-		status := string(result.Status)
-		if status == "passed" {
-			passed++
-			for k, v := range result.Extracts {
-				sharedVars[k] = v
-			}
-		} else {
-			failed++
-		}
-
-		publishResult(ch, job, &c, &result, elapsed, "case_done")
-
-		slog.Info("case done",
-			"job_id", job.JobID,
-			"case_key", c.CaseKey,
-			"n", fmt.Sprintf("%d/%d", i+1, total),
-			"status", status,
-			"elapsed_ms", elapsed,
-		)
+	tcList := make([]*model.TestCase, 0, len(job.Cases))
+	for _, c := range job.Cases {
+		tcList = append(tcList, buildTestCase(c))
 	}
 
-	// job_done
+	result := runner.RunSuiteCases(tcList, job.SuiteConf.FailFast, func(ce runner.CaseExecution) {
+		elapsed := ce.Result.TotalDurationMs
+		publishResult(ch, job.JobID, ce, elapsed, "case_done")
+	})
+
 	doneMsg := &mq.ResultMsg{
 		JobID:     job.JobID,
 		EventType: "job_done",
-		Total:     total,
-		Passed:    passed,
-		Failed:    failed,
-		Skipped:   total - passed - failed,
+		Total:     result.Total,
+		Passed:    result.Passed,
+		Failed:    result.Failed,
+		Skipped:   result.Skipped,
 	}
 	body, _ := mq.MarshalResult(doneMsg)
 	ch.Publish("", "test_results", false, false, amqp.Publishing{
@@ -123,13 +100,14 @@ func processJob(ch *amqp.Channel, job *mq.JobMsg) {
 
 	slog.Info("job completed",
 		"job_id", job.JobID,
-		"total", total,
-		"passed", passed,
-		"failed", failed,
+		"total", result.Total,
+		"passed", result.Passed,
+		"failed", result.Failed,
+		"skipped", result.Skipped,
 	)
 }
 
-func buildTestCase(cdef mq.CaseDef, sharedVars map[string]interface{}) *model.TestCase {
+func buildTestCase(cdef mq.CaseDef) *model.TestCase {
 	baseURL := cdef.BaseURL
 	if baseURL == "" {
 		baseURL = "http://localhost"
@@ -146,9 +124,6 @@ func buildTestCase(cdef mq.CaseDef, sharedVars map[string]interface{}) *model.Te
 	}
 
 	variables := make(map[string]interface{})
-	for k, v := range sharedVars {
-		variables[k] = v
-	}
 	for k, v := range cdef.Variables {
 		variables[k] = v
 	}
@@ -168,9 +143,9 @@ func buildTestCase(cdef mq.CaseDef, sharedVars map[string]interface{}) *model.Te
 	}
 
 	return &model.TestCase{
-		ID:       cdef.CaseKey,
-		Name:     cdef.Name,
-		BaseURL:  baseURL,
+		ID:        cdef.CaseKey,
+		Name:      cdef.Name,
+		BaseURL:   baseURL,
 		Variables: variables,
 		Request: model.GenericRequest{
 			Protocol: protocol,
@@ -186,18 +161,18 @@ func buildTestCase(cdef mq.CaseDef, sharedVars map[string]interface{}) *model.Te
 	}
 }
 
-func publishResult(ch *amqp.Channel, job *mq.JobMsg, c *mq.CaseDef, result *runner.CaseResult, elapsedMs int64, eventType string) {
+func publishResult(ch *amqp.Channel, jobID string, ce runner.CaseExecution, elapsedMs int64, eventType string) {
 	msg := &mq.ResultMsg{
-		JobID:      job.JobID,
-		CaseKey:    c.CaseKey,
-		CaseName:   c.Name,
-		Status:     string(result.Status),
-		Extracts:   result.Extracts,
+		JobID:      jobID,
+		CaseKey:    ce.CaseID,
+		CaseName:   ce.CaseName,
+		Status:     string(ce.Result.Status),
+		Extracts:   ce.Result.Extracts,
 		DurationMs: elapsedMs,
 		EventType:  eventType,
 	}
-	if result.Error != "" {
-		msg.ErrorMessage = result.Error
+	if ce.Result.Error != "" {
+		msg.ErrorMessage = ce.Result.Error
 	}
 
 	body, err := mq.MarshalResult(msg)
