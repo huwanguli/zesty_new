@@ -7,7 +7,7 @@
 
     <el-table :data="schedules" stripe v-loading="loading">
       <el-table-column prop="name" label="名称" min-width="140" />
-      <el-table-column label="执行规则" width="180">
+      <el-table-column label="执行规则" width="160">
         <template #default="{ row }"><span class="code">{{ cronLabel(row.cron_expr) }}</span></template>
       </el-table-column>
       <el-table-column label="目标" width="120">
@@ -44,42 +44,30 @@
               @click="selectPreset(p.value)"
             >{{ p.label }}</el-button>
           </div>
-          <!-- Custom mode -->
-          <div v-if="scheduleMode === 'custom'" class="custom-row">
-            <span>每</span>
-            <el-input-number v-model="customInterval" :min="1" :max="59" size="small" style="width:80px" />
-            <el-select v-model="customUnit" size="small" style="width:100px">
+
+          <div v-if="scheduleMode === 'day' || scheduleMode === 'week' || scheduleMode === 'custom'" class="custom-row">
+            <span v-if="scheduleMode === 'custom'">每</span>
+            <el-input v-if="scheduleMode === 'custom'" v-model.number="customInterval" type="number" :min="1" :max="59" size="small" style="width:70px" />
+            <el-select v-if="scheduleMode === 'custom'" v-model="customUnit" size="small" style="width:90px">
               <el-option value="minute" label="分钟" />
               <el-option value="hour" label="小时" />
             </el-select>
-            <span>，</span>
-            <el-time-picker v-model="customTime" format="HH:mm" value-format="HH:mm" placeholder="起始时间" size="small" style="width:120px" />
-          </div>
-          <div v-if="scheduleMode === 'week'" class="custom-row">
-            <span>每周</span>
-            <el-select v-model="weekDay" size="small" style="width:120px">
-              <el-option :value="1" label="周一" />
-              <el-option :value="2" label="周二" />
-              <el-option :value="3" label="周三" />
-              <el-option :value="4" label="周四" />
-              <el-option :value="5" label="周五" />
-              <el-option :value="6" label="周六" />
-              <el-option :value="0" label="周日" />
+            <span v-if="scheduleMode === 'custom'">，</span>
+
+            <span v-if="scheduleMode === 'week'">每周</span>
+            <el-select v-if="scheduleMode === 'week'" v-model="weekDay" size="small" style="width:100px">
+              <el-option v-for="d in weekDays" :key="d.value" :value="d.value" :label="d.label" />
             </el-select>
-            <el-time-picker v-model="customTime" format="HH:mm" value-format="HH:mm" placeholder="时间" size="small" style="width:120px" />
-          </div>
-          <div v-if="scheduleMode === 'day'" class="custom-row">
-            <el-time-picker v-model="customTime" format="HH:mm" value-format="HH:mm" placeholder="时间" size="small" style="width:120px" />
-            <span style="margin-left:8px">每天执行</span>
+
+            <el-input v-model="customHour" type="number" :min="0" :max="23" size="small" style="width:60px" />
+            <span>:</span>
+            <el-input v-model="customMinute" type="number" :min="0" :max="59" size="small" style="width:60px" />
+            <span style="margin-left:4px;color:var(--text-muted)">{{ scheduleMode === 'day' ? '每天' : '' }}</span>
           </div>
         </el-form-item>
 
         <el-form-item label="Cron 表达式">
-          <el-input v-model="form.cron_expr" placeholder="自动生成" readonly>
-            <template #suffix>
-              <span v-if="form.cron_expr" style="color:var(--green);font-size:12px">已生成</span>
-            </template>
-          </el-input>
+          <el-input v-model="form.cron_expr" placeholder="自动生成" readonly />
         </el-form-item>
 
         <el-form-item label="目标类型">
@@ -116,8 +104,14 @@ const form = reactive({ name: '', cron_expr: '', target_type: 'suite', target_id
 const scheduleMode = ref('every5m')
 const customInterval = ref(1)
 const customUnit = ref('minute')
-const customTime = ref('09:00')
+const customHour = ref('09')
+const customMinute = ref('00')
 const weekDay = ref(1)
+
+const weekDays = [
+  { label: '周一', value: 1 }, { label: '周二', value: 2 }, { label: '周三', value: 3 },
+  { label: '周四', value: 4 }, { label: '周五', value: 5 }, { label: '周六', value: 6 }, { label: '周日', value: 0 },
+]
 
 const presets = [
   { label: '每5分钟', value: 'every5m' },
@@ -129,34 +123,23 @@ const presets = [
 ]
 
 function buildCron() {
+  const h = parseInt(customHour.value) || 0
+  const m = parseInt(customMinute.value) || 0
+  const interval = parseInt(customInterval.value) || 1
   switch (scheduleMode.value) {
     case 'every5m':   form.cron_expr = '0 */5 * * * ?'; break
     case 'every30m':  form.cron_expr = '0 */30 * * * ?'; break
     case 'everyHour': form.cron_expr = '0 0 * * * ?'; break
-    case 'day': {
-      const [h, m] = (customTime.value || '09:00').split(':')
-      form.cron_expr = `0 ${parseInt(m)} ${parseInt(h)} * * ?`
+    case 'day':       form.cron_expr = `0 ${m} ${h} * * ?`; break
+    case 'week':      form.cron_expr = `0 ${m} ${h} ? * ${weekDay.value}`; break
+    case 'custom':
+      if (customUnit.value === 'minute') form.cron_expr = `0 */${interval} * * * ?`
+      else form.cron_expr = `0 ${m} */${interval} * * ?`
       break
-    }
-    case 'week': {
-      const [h, m] = (customTime.value || '09:00').split(':')
-      form.cron_expr = `0 ${parseInt(m)} ${parseInt(h)} ? * ${weekDay.value}`
-      break
-    }
-    case 'custom': {
-      const [h, m] = (customTime.value || '09:00').split(':')
-      const interval = customInterval.value || 1
-      if (customUnit.value === 'minute') {
-        form.cron_expr = `0 */${interval} * * * ?`
-      } else {
-        form.cron_expr = `0 ${parseInt(m)} */${interval} * * ?`
-      }
-      break
-    }
   }
 }
 
-watch([scheduleMode, customInterval, customUnit, customTime, weekDay], buildCron, { deep: true })
+watch([scheduleMode, customInterval, customUnit, customHour, customMinute, weekDay], buildCron)
 
 function selectPreset(mode) {
   scheduleMode.value = mode
@@ -166,7 +149,8 @@ function selectPreset(mode) {
 function openCreate() {
   editing.value = false; editId.value = 0
   form.name = ''; form.target_type = 'suite'; form.target_id = 0
-  scheduleMode.value = 'every5m'; customTime.value = '09:00'; customInterval.value = 1; customUnit.value = 'minute'; weekDay.value = 1
+  scheduleMode.value = 'every5m'
+  customHour.value = '09'; customMinute.value = '00'; customInterval.value = 1; customUnit.value = 'minute'; weekDay.value = 1
   buildCron()
   showDialog.value = true
 }
@@ -175,7 +159,7 @@ function openEdit(row) {
   editing.value = true; editId.value = row.id
   form.name = row.name; form.cron_expr = row.cron_expr
   form.target_type = row.target_type; form.target_id = row.target_id
-  scheduleMode.value = 'custom' // show the generated cron in read-only
+  scheduleMode.value = 'custom'
   showDialog.value = true
 }
 
@@ -226,5 +210,5 @@ onMounted(load)
 
 <style scoped>
 .preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-.custom-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--text-secondary); }
+.custom-row { display: flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 13px; color: var(--text-secondary); }
 </style>
