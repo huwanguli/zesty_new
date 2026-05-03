@@ -24,7 +24,11 @@ func (e *HTTPExecutor) Name() string {
 	return "http"
 }
 func (e *HTTPExecutor) Execute(req model.GenericRequest) (*model.GenericResponse, error) {
-	url := strings.TrimRight(req.BaseURL, "/") + req.Path
+	base := strings.TrimRight(req.BaseURL, "/")
+	if !strings.HasPrefix(base, "http://") && !strings.HasPrefix(base, "https://") {
+		base = "http://" + base
+	}
+	url := base + req.Path
 
 	var bodyReader io.Reader
 	if req.Body != nil {
