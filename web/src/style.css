@@ -92,8 +92,16 @@ button, input, textarea, select {
 .el-textarea__inner { background: var(--bg-secondary) !important; border: 1px solid var(--border) !important; color: var(--text-primary) !important; border-radius: var(--radius) !important; font-family: var(--font-mono) !important; }
 .el-select .el-input__wrapper { background: var(--bg-secondary) !important; }
 .el-select-dropdown { background: var(--bg-card) !important; border: 1px solid var(--border) !important; }
-.el-select-dropdown__item { color: var(--text-primary) !important; }
-.el-select-dropdown__item.hover, .el-select-dropdown__item:hover { background: var(--bg-hover) !important; }
+.el-select-dropdown__list { background: var(--bg-card) !important; }
+.el-select-dropdown__item { color: var(--text-primary) !important; background: var(--bg-card) !important; }
+.el-select-dropdown__item.hover,
+.el-select-dropdown__item:hover,
+.el-select-dropdown__item.is-hovering { background: var(--bg-hover) !important; color: var(--text-primary) !important; }
+.el-select-dropdown__item.is-selected { color: var(--accent) !important; background: var(--accent-dim) !important; font-weight: 600; }
+.el-select-dropdown__wrap { background: var(--bg-card) !important; max-height: 274px; }
+.el-select-dropdown__empty { color: var(--text-muted) !important; }
+.el-popper.is-light .el-select-dropdown { background: var(--bg-card) !important; }
+.el-select-dropdown .el-scrollbar__view { background: var(--bg-card) !important; }
 .el-dialog { background: var(--bg-card) !important; border: 1px solid var(--border) !important; border-radius: var(--radius-lg) !important; }
 .el-dialog__header { border-bottom: 1px solid var(--border); padding: 16px 20px; }
 .el-dialog__title { color: var(--text-primary); font-weight: 600; }
