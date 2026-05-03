@@ -23,6 +23,10 @@
         </router-link>
       </nav>
       <div class="sidebar-footer">
+        <div class="theme-toggle" @click="toggleTheme" :title="theme === 'dark' ? '切换浅色' : '切换深色'">
+          <span v-if="theme === 'dark'" style="font-size:16px">☀️</span>
+          <span v-else style="font-size:16px">🌙</span>
+        </div>
         <router-link to="/profile" class="nav-item" active-class="active">
           <span class="nav-icon">◉</span> {{ auth.username }}
         </router-link>
@@ -35,8 +39,17 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { useAuthStore } from '../stores/auth'
+
 const auth = useAuthStore()
+const theme = ref(localStorage.getItem('theme') || 'dark')
+
+function toggleTheme() {
+  theme.value = theme.value === 'dark' ? 'light' : 'dark'
+  localStorage.setItem('theme', theme.value)
+  document.documentElement.setAttribute('data-theme', theme.value)
+}
 </script>
 
 <style scoped>
@@ -62,5 +75,10 @@ nav { flex: 1; padding: 12px 8px; }
 .nav-icon { font-size: 16px; width: 20px; text-align: center; opacity: 0.7; }
 .nav-item.active .nav-icon { opacity: 1; }
 .sidebar-footer { padding: 12px 8px; border-top: 1px solid var(--border); }
+.theme-toggle {
+  padding: 6px 12px; border-radius: var(--radius); cursor: pointer;
+  text-align: center; margin-bottom: 4px; transition: background 0.12s;
+}
+.theme-toggle:hover { background: var(--bg-hover); }
 .main { flex: 1; overflow-y: auto; padding: 24px 32px; background: var(--bg-primary); }
 </style>

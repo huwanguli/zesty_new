@@ -123,3 +123,34 @@ button, input, textarea, select {
 .el-message-box__title { color: var(--text-primary) !important; }
 .el-message-box__message { color: var(--text-secondary) !important; }
 .el-message-box__btns button { border-radius: var(--radius) !important; }
+
+/* ======== Light Theme ======== */
+[data-theme="light"] {
+  --bg-primary: #f6f8fa;
+  --bg-secondary: #ffffff;
+  --bg-card: #ffffff;
+  --bg-hover: #f0f2f5;
+  --border: #d0d7de;
+  --text-primary: #1f2328;
+  --text-secondary: #656d76;
+  --text-muted: #8c959f;
+  --accent: #0969da;
+  --accent-dim: #0969da15;
+  --green: #1a7f37;
+  --green-dim: #1a7f3718;
+  --red: #cf222e;
+  --red-dim: #cf222e18;
+  --orange: #9a6700;
+  --orange-dim: #9a670018;
+}
+[data-theme="light"] body { background: var(--bg-primary); color: var(--text-primary); }
+[data-theme="light"] .el-card { box-shadow: 0 1px 3px rgba(31,35,40,0.08) !important; }
+[data-theme="light"] .el-table th.el-table__cell { background: var(--bg-secondary) !important; }
+[data-theme="light"] .el-input__wrapper { background: #fff !important; }
+[data-theme="light"] .el-textarea__inner { background: #fff !important; }
+[data-theme="light"] .el-select-dropdown { background: #fff !important; box-shadow: 0 4px 16px rgba(0,0,0,0.1) !important; }
+[data-theme="light"] .el-select-dropdown__item { background: #fff !important; color: var(--text-primary) !important; }
+[data-theme="light"] .el-select-dropdown__item:hover { background: var(--bg-hover) !important; }
+[data-theme="light"] .el-select-dropdown__item.is-selected { background: var(--accent-dim) !important; }
+[data-theme="light"] .el-dialog { box-shadow: 0 8px 24px rgba(0,0,0,0.12) !important; }
+[data-theme="light"] .el-message-box { box-shadow: 0 8px 24px rgba(0,0,0,0.12) !important; }

@@ -6,6 +6,8 @@ import './style.css'
 import App from './App.vue'
 import router from './router'
 
+document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') || 'dark')
+
 const app = createApp(App)
 app.use(createPinia())
 app.use(router)
