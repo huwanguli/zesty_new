@@ -20,3 +20,8 @@ export const removeCaseFromSuite = (suiteId, caseId) => api.delete(`/suites/${su
 export const runJob = (params) => api.post('/jobs/run', params)
 export const getJob = (id) => api.get(`/jobs/${id}`)
 export const getJobs = (page = 1, pageSize = 20) => api.get('/jobs', { params: { page, page_size: pageSize } })
+
+export const getSchedules = () => api.get('/schedules')
+export const createSchedule = (data) => api.post('/schedules', data)
+export const updateSchedule = (id, data) => api.put(`/schedules/${id}`, data)
+export const deleteSchedule = (id) => api.delete(`/schedules/${id}`)

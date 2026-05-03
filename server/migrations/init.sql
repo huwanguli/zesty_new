@@ -119,3 +119,19 @@ CREATE TABLE IF NOT EXISTS job_results (
     INDEX idx_job_id (job_id),
     INDEX idx_job_case (job_id, case_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ============================================================
+-- 定时任务表
+-- ============================================================
+CREATE TABLE IF NOT EXISTS schedules (
+    id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name        VARCHAR(255)    NOT NULL,
+    cron_expr   VARCHAR(64)     NOT NULL,
+    target_type VARCHAR(16)     NOT NULL,
+    target_id   BIGINT UNSIGNED NOT NULL,
+    enabled     TINYINT(1)      NOT NULL DEFAULT 1,
+    user_id     BIGINT UNSIGNED NOT NULL,
+    created_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_user_id (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

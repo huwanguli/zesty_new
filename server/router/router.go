@@ -12,7 +12,8 @@ import (
 )
 
 type Services struct {
-	Job *service.JobService
+	Job       *service.JobService
+	Scheduler *service.Scheduler
 }
 
 func Setup(cfg *config.Config) (*gin.Engine, *Services) {
@@ -44,6 +45,11 @@ func Setup(cfg *config.Config) (*gin.Engine, *Services) {
 	jobRepo := repository.NewJobRepo(db)
 	jobSvc := service.NewJobService(jobRepo, caseRepo, suiteRepo)
 	jobH := handler.NewJobHandler(jobSvc)
+
+	schedRepo := repository.NewScheduleRepo(db)
+	scheduler := service.NewScheduler(schedRepo, jobSvc)
+	schedSvc := service.NewScheduleService(schedRepo, scheduler)
+	schedH := handler.NewScheduleHandler(schedSvc)
 
 	api := r.Group("/api")
 	{
@@ -82,7 +88,16 @@ func Setup(cfg *config.Config) (*gin.Engine, *Services) {
 			jobs.POST("/run", jobH.Run)
 			jobs.GET("/:id", jobH.Status)
 		}
+
+		schedules := api.Group("/schedules")
+		schedules.Use(middleware.AuthRequired())
+		{
+			schedules.GET("", schedH.List)
+			schedules.POST("", schedH.Create)
+			schedules.PUT("/:id", schedH.Update)
+			schedules.DELETE("/:id", schedH.Delete)
+		}
 	}
 
-	return r, &Services{Job: jobSvc}
+	return r, &Services{Job: jobSvc, Scheduler: scheduler}
 }

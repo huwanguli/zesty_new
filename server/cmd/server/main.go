@@ -24,6 +24,10 @@ func main() {
 		service.StartResultConsumer(svc.Job)
 	}
 
+	if err := svc.Scheduler.Start(); err != nil {
+		logger.Warn(context.Background(), "cron scheduler start failed", "err", err)
+	}
+
 	logger.Info(context.Background(), "server listening", "port", cfg.Server.Port)
 	r.Run(":" + cfg.Server.Port)
 }

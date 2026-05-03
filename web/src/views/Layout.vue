@@ -18,6 +18,9 @@
         <router-link to="/jobs" class="nav-item" active-class="active">
           <span class="nav-icon">⊟</span> 执行任务
         </router-link>
+        <router-link to="/schedules" class="nav-item" active-class="active">
+          <span class="nav-icon">◎</span> 定时任务
+        </router-link>
       </nav>
       <div class="sidebar-footer">
         <router-link to="/profile" class="nav-item" active-class="active">

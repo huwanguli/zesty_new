@@ -14,6 +14,7 @@ const routes = [
       { path: 'suites/:id', name: 'SuiteDetail', component: () => import('../views/suites/SuiteDetail.vue') },
       { path: 'jobs', name: 'JobList', component: () => import('../views/jobs/JobList.vue') },
       { path: 'jobs/:id', name: 'JobDetail', component: () => import('../views/jobs/JobDetail.vue') },
+      { path: 'schedules', name: 'ScheduleList', component: () => import('../views/schedules/ScheduleList.vue') },
     ],
   },
 ]
