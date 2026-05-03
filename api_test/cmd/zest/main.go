@@ -69,7 +69,7 @@ func parseArgs(args []string) (reportPath string, asSuite bool, failFast bool, w
 
 func parseServeArgs(args []string) serveConfig {
 	cfg := serveConfig{
-		amqpURL:   "amqp://guest:guest@localhost:5672",
+		amqpURL:   "amqp://Kanon:231310627@localhost:5672",
 		queueName: "test.job.api",
 		workers:   4,
 	}

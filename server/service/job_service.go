@@ -44,11 +44,16 @@ func (s *JobService) RunJob(caseIDs []uint, userID uint) (string, error) {
 		})
 	}
 
+	runType := "suite"
+	if len(cases) == 1 {
+		runType = "single"
+	}
+
 	now := time.Now()
 	job := &model.TestJob{
 		JobID:       jobID,
 		JobType:     "api",
-		RunType:     "suite",
+		RunType:     runType,
 		Total:       len(cases),
 		Status:      "pending",
 		TriggeredBy: userID,
@@ -61,7 +66,7 @@ func (s *JobService) RunJob(caseIDs []uint, userID uint) (string, error) {
 	jobMsg := &mq.JobMsg{
 		JobID:   jobID,
 		JobType: "api",
-		RunType: "suite",
+		RunType: runType,
 		Env:     mq.EnvConfig{},
 		Cases:   cases,
 		SuiteConf: mq.SuiteConfig{
@@ -102,19 +107,19 @@ func (s *JobService) ListJobs(userID uint, page, pageSize int) ([]model.TestJob,
 }
 
 func (s *JobService) HandleResult(result *mq.ResultMsg) {
-	r := &model.JobResult{
-		JobID:            result.JobID,
-		CaseKey:          result.CaseKey,
-		CaseName:         result.CaseName,
-		Status:           result.Status,
-		ErrorMessage:     result.ErrorMessage,
-		Extracts:         result.Extracts,
-		RequestSnapshot:  result.RequestSnapshot,
-		ResponseSnapshot: result.ResponseSnapshot,
-		DurationMs:       result.DurationMs,
-	}
-	if err := s.jobRepo.UpsertResult(r); err != nil {
-		return
+	if result.EventType == "case_done" {
+		r := &model.JobResult{
+			JobID:            result.JobID,
+			CaseKey:          result.CaseKey,
+			CaseName:         result.CaseName,
+			Status:           result.Status,
+			ErrorMessage:     result.ErrorMessage,
+			Extracts:         result.Extracts,
+			RequestSnapshot:  result.RequestSnapshot,
+			ResponseSnapshot: result.ResponseSnapshot,
+			DurationMs:       result.DurationMs,
+		}
+		_ = s.jobRepo.UpsertResult(r)
 	}
 
 	if result.EventType == "job_done" {

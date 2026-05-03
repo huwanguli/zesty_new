@@ -97,8 +97,7 @@ CREATE TABLE IF NOT EXISTS test_jobs (
     UNIQUE INDEX idx_job_id (job_id),
     INDEX idx_status (status),
     INDEX idx_triggered_by (triggered_by),
-    INDEX idx_created_at (created_at),
-    CONSTRAINT fk_job_user FOREIGN KEY (triggered_by) REFERENCES users(id)
+    INDEX idx_created_at (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ============================================================
@@ -117,6 +116,5 @@ CREATE TABLE IF NOT EXISTS job_results (
     duration_ms       INT             NOT NULL DEFAULT 0,
     created_at        DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_job_id (job_id),
-    INDEX idx_job_case (job_id, case_key),
-    CONSTRAINT fk_result_job FOREIGN KEY (job_id) REFERENCES test_jobs(job_id) ON DELETE CASCADE
+    INDEX idx_job_case (job_id, case_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
