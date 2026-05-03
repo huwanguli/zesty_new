@@ -82,6 +82,7 @@ CREATE TABLE IF NOT EXISTS suite_cases (
 CREATE TABLE IF NOT EXISTS test_jobs (
     id             BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     job_id         VARCHAR(36)     NOT NULL,
+    name           VARCHAR(255)    DEFAULT '',
     job_type       VARCHAR(16)     NOT NULL DEFAULT 'api',
     run_type       VARCHAR(16)     NOT NULL,
     suite_id       BIGINT UNSIGNED DEFAULT NULL,

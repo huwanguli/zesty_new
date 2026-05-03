@@ -21,11 +21,11 @@ func NewJobService(jobRepo *repository.JobRepo, caseRepo *repository.CaseRepo, s
 	return &JobService{jobRepo: jobRepo, caseRepo: caseRepo, suiteRepo: suiteRepo}
 }
 
-func (s *JobService) RunJob(caseIDs []uint, userID uint) (string, error) {
-	return s.run(caseIDs, userID, nil)
+func (s *JobService) RunJob(caseIDs []uint, userID uint, name string) (string, error) {
+	return s.run(caseIDs, userID, nil, name)
 }
 
-func (s *JobService) RunSuite(suiteID, userID uint) (string, error) {
+func (s *JobService) RunSuite(suiteID, userID uint, name string) (string, error) {
 	suiteIDPtr := &suiteID
 	caseIDs, err := s.suiteRepo.LoadCaseIDs(suiteID)
 	if err != nil {
@@ -34,10 +34,10 @@ func (s *JobService) RunSuite(suiteID, userID uint) (string, error) {
 	if len(caseIDs) == 0 {
 		return "", fmt.Errorf("suite %d has no cases", suiteID)
 	}
-	return s.run(caseIDs, userID, suiteIDPtr)
+	return s.run(caseIDs, userID, suiteIDPtr, name)
 }
 
-func (s *JobService) run(caseIDs []uint, userID uint, suiteID *uint) (string, error) {
+func (s *JobService) run(caseIDs []uint, userID uint, suiteID *uint, name string) (string, error) {
 	jobID := uuid.New().String()
 
 	cases := make([]mq.CaseDef, 0, len(caseIDs))
@@ -78,6 +78,7 @@ func (s *JobService) run(caseIDs []uint, userID uint, suiteID *uint) (string, er
 	now := time.Now()
 	job := &model.TestJob{
 		JobID:       jobID,
+		Name:        name,
 		JobType:     "api",
 		RunType:     runType,
 		SuiteID:     suiteID,

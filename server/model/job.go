@@ -5,6 +5,7 @@ import "time"
 type TestJob struct {
 	ID            uint       `gorm:"primaryKey" json:"id"`
 	JobID         string     `gorm:"size:36;uniqueIndex;not null" json:"job_id"`
+	Name          string     `gorm:"size:255" json:"name"`
 	JobType       string     `gorm:"size:16;not null;default:api" json:"job_type"`
 	RunType       string     `gorm:"size:16;not null" json:"run_type"`
 	SuiteID       *uint      `gorm:"null" json:"suite_id"`

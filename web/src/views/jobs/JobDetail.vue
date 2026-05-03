@@ -6,6 +6,7 @@
     </div>
 
     <div class="job-summary">
+      <div class="summary-item"><span class="summary-label">名称</span><span>{{ job.name || '—' }}</span></div>
       <div class="summary-item"><span class="summary-label">Job ID</span><span class="code" style="font-size:12px">{{ job.job_id?.slice(0,18) }}...</span></div>
       <div class="summary-item"><span class="summary-label">类型</span><span>{{ job.run_type }}</span></div>
       <div class="summary-item"><span class="summary-label">结果</span>
@@ -49,7 +50,7 @@ import { getJob } from '../../api/endpoints'
 import { ElMessage } from 'element-plus'
 
 const route = useRoute()
-const job = reactive({ job_id: '', status: '', total: 0, passed: 0, failed: 0, run_type: '' })
+const job = reactive({ job_id: '', name: '', status: '', total: 0, passed: 0, failed: 0, run_type: '' })
 const results = ref([])
 let timer = null
 

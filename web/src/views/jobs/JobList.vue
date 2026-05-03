@@ -3,8 +3,11 @@
     <div class="page-header"><h2>执行任务</h2></div>
 
     <el-table :data="jobs" stripe v-loading="loading">
-      <el-table-column prop="job_id" label="Job ID" min-width="270">
-        <template #default="{ row }"><span class="code" style="font-size:12px">{{ row.job_id.slice(0,8) }}...</span></template>
+      <el-table-column prop="name" label="名称" min-width="160">
+        <template #default="{ row }">
+          <span v-if="row.name" style="color:var(--text-primary);font-weight:500">{{ row.name }}</span>
+          <span v-else class="code" style="font-size:12px">{{ row.job_id.slice(0,8) }}...</span>
+        </template>
       </el-table-column>
       <el-table-column prop="run_type" label="类型" width="80" />
       <el-table-column label="状态" width="100">

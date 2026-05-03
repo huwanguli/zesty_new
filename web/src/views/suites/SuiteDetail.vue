@@ -4,7 +4,7 @@
       <h2>{{ suite.name }}</h2>
       <div style="display:flex;gap:8px">
         <el-button type="success" @click="handleRun">▶ 执行</el-button>
-        <el-button @click="showAddCase = true">+ 添加用例</el-button>
+        <el-button @click="openAddCase">+ 添加用例</el-button>
       </div>
     </div>
     <p v-if="suite.description" style="color:var(--text-muted);margin-bottom:16px">{{ suite.description }}</p>
@@ -73,7 +73,8 @@ async function load() {
 async function handleRun() {
   try {
     await ElMessageBox.confirm(`执行 "${suite.name}"？`, '确认')
-    const res = await runJob({ suite_id: suite.id })
+    const name = window.prompt('任务名称（可选）', suite.name) || ''
+    const res = await runJob({ suite_id: suite.id, name })
     router.push(`/jobs/${res.data.data.job_id}`)
   } catch {}
 }

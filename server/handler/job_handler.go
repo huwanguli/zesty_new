@@ -21,6 +21,7 @@ func (h *JobHandler) Run(c *gin.Context) {
 	var req struct {
 		CaseIDs []uint `json:"case_ids"`
 		SuiteID *uint  `json:"suite_id"`
+		Name    string `json:"name"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		util.BadRequest(c, err.Error())
@@ -30,13 +31,13 @@ func (h *JobHandler) Run(c *gin.Context) {
 	var jobID string
 	var err error
 	if req.SuiteID != nil {
-		jobID, err = h.svc.RunSuite(*req.SuiteID, userID)
+		jobID, err = h.svc.RunSuite(*req.SuiteID, userID, req.Name)
 	} else {
 		if len(req.CaseIDs) == 0 {
 			util.BadRequest(c, "case_ids or suite_id required")
 			return
 		}
-		jobID, err = h.svc.RunJob(req.CaseIDs, userID)
+		jobID, err = h.svc.RunJob(req.CaseIDs, userID, req.Name)
 	}
 	if err != nil {
 		util.InternalError(c, err.Error())

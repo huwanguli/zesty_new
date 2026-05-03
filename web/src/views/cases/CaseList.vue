@@ -72,7 +72,8 @@ function onSelect(rows) { selected.value = rows }
 async function runSingle(row) {
   running.value = row.id
   try {
-    const res = await runJob({ case_ids: [row.id] })
+    const name = window.prompt('任务名称（可选）', row.name) || ''
+    const res = await runJob({ case_ids: [row.id], name })
     router.push(`/jobs/${res.data.data.job_id}`)
   } catch (e) {
     ElMessage.error(e.response?.data?.msg || '执行失败')
@@ -81,8 +82,9 @@ async function runSingle(row) {
 
 async function runSelected() {
   try {
+    const name = window.prompt('任务名称（可选）') || ''
     const ids = selected.value.map(r => r.id)
-    const res = await runJob({ case_ids: ids })
+    const res = await runJob({ case_ids: ids, name })
     router.push(`/jobs/${res.data.data.job_id}`)
   } catch (e) {
     ElMessage.error(e.response?.data?.msg || '执行失败')

@@ -6,7 +6,11 @@
     </div>
 
     <el-table :data="suites" stripe v-loading="loading">
-      <el-table-column prop="name" label="名称" min-width="160" />
+      <el-table-column label="名称" min-width="160">
+        <template #default="{ row }">
+          <a class="suite-name-link" @click.prevent="$router.push(`/suites/${row.id}`)">{{ row.name }}</a>
+        </template>
+      </el-table-column>
       <el-table-column prop="description" label="描述" min-width="200" />
       <el-table-column label="用例数" width="80">
         <template #default="{ row }">{{ row.cases?.length || 0 }}</template>
@@ -116,7 +120,8 @@ async function doCreate() {
 async function handleRun(row) {
   try {
     await ElMessageBox.confirm(`执行集合 "${row.name}"？`, '确认')
-    const res = await runJob({ suite_id: row.id })
+    const name = window.prompt('任务名称（可选）', row.name) || ''
+    const res = await runJob({ suite_id: row.id, name })
     router.push(`/jobs/${res.data.data.job_id}`)
   } catch {}
 }
@@ -152,4 +157,6 @@ onMounted(load)
 .method-post { color: var(--accent); background: var(--accent-dim); }
 .method-put { color: var(--orange); background: var(--orange-dim); }
 .method-delete { color: var(--red); background: var(--red-dim); }
+.suite-name-link { color: var(--accent); cursor: pointer; font-weight: 500; }
+.suite-name-link:hover { text-decoration: underline; }
 </style>
