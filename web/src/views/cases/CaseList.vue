@@ -1,47 +1,62 @@
 <template>
   <div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+    <div class="page-header">
       <h2>用例管理</h2>
-      <el-button type="primary" @click="$router.push('/cases/new')">创建用例</el-button>
+      <div style="display:flex;gap:8px">
+        <el-button v-if="selected.length" type="success" @click="runSelected">执行选中 ({{ selected.length }})</el-button>
+        <el-button type="primary" @click="$router.push('/cases/new')">+ 创建用例</el-button>
+      </div>
     </div>
 
-    <el-table :data="cases" stripe v-loading="loading">
-      <el-table-column prop="id" label="ID" width="60" />
-      <el-table-column prop="case_key" label="标识" width="140" />
-      <el-table-column prop="name" label="名称" />
-      <el-table-column prop="method" label="方法" width="80" />
-      <el-table-column prop="base_url" label="目标地址" min-width="200" />
-      <el-table-column prop="path" label="路径" min-width="200" />
-      <el-table-column label="操作" width="200">
+    <el-table :data="cases" stripe v-loading="loading" @selection-change="onSelect">
+      <el-table-column type="selection" width="40" />
+      <el-table-column prop="case_key" label="标识" width="160">
+        <template #default="{ row }"><span class="code">{{ row.case_key }}</span></template>
+      </el-table-column>
+      <el-table-column prop="name" label="名称" min-width="160" />
+      <el-table-column prop="method" label="方法" width="70">
         <template #default="{ row }">
+          <span :class="methodClass(row.method)" class="method-tag">{{ row.method }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="地址" min-width="280">
+        <template #default="{ row }">
+          <span style="color:var(--text-muted);font-size:12px;font-family:var(--font-mono)">{{ row.base_url }}{{ row.path }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="240" fixed="right">
+        <template #default="{ row }">
+          <el-button size="small" type="success" :loading="running === row.id" @click="runSingle(row)">▶ Run</el-button>
           <el-button size="small" @click="$router.push(`/cases/${row.id}`)">编辑</el-button>
-          <el-button size="small" type="danger" @click="handleDelete(row)">删除</el-button>
+          <el-button size="small" type="danger" @click="handleDelete(row)">删</el-button>
         </template>
       </el-table-column>
     </el-table>
 
-    <el-pagination
-      v-if="total > pageSize"
-      v-model:current-page="page"
-      :page-size="pageSize"
-      :total="total"
-      layout="prev,pager,next"
-      style="margin-top:16px;justify-content:center"
-      @current-change="load"
-    />
+    <div style="display:flex;justify-content:center;margin-top:16px" v-if="total > pageSize">
+      <el-pagination v-model:current-page="page" :page-size="pageSize" :total="total" layout="prev,pager,next" @current-change="load" />
+    </div>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { getCases, deleteCase } from '../../api/endpoints'
+import { useRouter } from 'vue-router'
+import { getCases, deleteCase, runJob } from '../../api/endpoints'
 import { ElMessageBox, ElMessage } from 'element-plus'
 
+const router = useRouter()
 const cases = ref([])
 const loading = ref(false)
 const page = ref(1)
 const total = ref(0)
 const pageSize = 20
+const selected = ref([])
+const running = ref(null)
+
+function methodClass(m) {
+  return { GET: 'method-get', POST: 'method-post', PUT: 'method-put', DELETE: 'method-del' }[m] || ''
+}
 
 async function load() {
   loading.value = true
@@ -49,8 +64,28 @@ async function load() {
     const res = await getCases(page.value, pageSize)
     cases.value = res.data.data.list || res.data.data || []
     total.value = res.data.data.total || 0
-  } finally {
-    loading.value = false
+  } finally { loading.value = false }
+}
+
+function onSelect(rows) { selected.value = rows }
+
+async function runSingle(row) {
+  running.value = row.id
+  try {
+    const res = await runJob({ case_ids: [row.id] })
+    router.push(`/jobs/${res.data.data.job_id}`)
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '执行失败')
+  } finally { running.value = null }
+}
+
+async function runSelected() {
+  try {
+    const ids = selected.value.map(r => r.id)
+    const res = await runJob({ case_ids: ids })
+    router.push(`/jobs/${res.data.data.job_id}`)
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '执行失败')
   }
 }
 
@@ -65,3 +100,14 @@ async function handleDelete(row) {
 
 onMounted(load)
 </script>
+
+<style scoped>
+.method-tag {
+  display: inline-block; padding: 1px 6px; border-radius: 3px;
+  font-size: 11px; font-weight: 700; font-family: var(--font-mono); letter-spacing: 0.5px;
+}
+.method-get { color: var(--green); background: var(--green-dim); }
+.method-post { color: var(--accent); background: var(--accent-dim); }
+.method-put { color: var(--orange); background: var(--orange-dim); }
+.method-del { color: var(--red); background: var(--red-dim); }
+</style>

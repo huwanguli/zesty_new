@@ -1,46 +1,55 @@
 <template>
   <div>
-    <h2 style="margin-bottom:16px">
-      任务详情
-      <el-tag style="margin-left:8px" :type="job.status === 'completed' ? 'success' : job.status === 'running' ? 'warning' : 'info'">
-        {{ job.status }}
-      </el-tag>
-    </h2>
-    <el-descriptions :column="3" border style="margin-bottom:20px">
-      <el-descriptions-item label="Job ID">{{ job.job_id }}</el-descriptions-item>
-      <el-descriptions-item label="类型">{{ job.run_type }}</el-descriptions-item>
-      <el-descriptions-item label="进展">{{ job.passed }}/{{ job.total }}</el-descriptions-item>
-    </el-descriptions>
+    <div class="page-header">
+      <h2>任务详情</h2>
+      <span :class="'badge-'+job.status" style="font-size:14px;padding:4px 12px">{{ job.status }}</span>
+    </div>
 
-    <h3 style="margin-bottom:8px">用例结果</h3>
+    <div class="job-summary">
+      <div class="summary-item"><span class="summary-label">Job ID</span><span class="code" style="font-size:12px">{{ job.job_id?.slice(0,18) }}...</span></div>
+      <div class="summary-item"><span class="summary-label">类型</span><span>{{ job.run_type }}</span></div>
+      <div class="summary-item"><span class="summary-label">结果</span>
+        <span style="color:var(--green);font-weight:600">{{ job.passed }}</span>
+        <span style="color:var(--text-muted)"> / </span>
+        <span style="color:var(--red);font-weight:600">{{ job.failed }}</span>
+        <span style="color:var(--text-muted)"> / </span>
+        <span style="color:var(--text-muted)">{{ job.total }}</span>
+      </div>
+    </div>
+
+    <h3 style="font-size:15px;color:var(--text-primary);margin:20px 0 10px">用例结果</h3>
     <el-table :data="results" stripe>
-      <el-table-column prop="case_key" label="标识" />
-      <el-table-column prop="case_name" label="名称" />
-      <el-table-column label="状态" width="100">
+      <el-table-column prop="case_key" label="标识">
+        <template #default="{ row }"><span class="code">{{ row.case_key }}</span></template>
+      </el-table-column>
+      <el-table-column prop="case_name" label="名称" min-width="140" />
+      <el-table-column label="状态" width="90">
         <template #default="{ row }">
-          <el-tag :type="row.status === 'passed' ? 'success' : 'danger'">{{ row.status }}</el-tag>
+          <span :class="'badge-'+row.status">{{ row.status }}</span>
         </template>
       </el-table-column>
-      <el-table-column prop="error_message" label="错误信息" />
-      <el-table-column prop="duration_ms" label="耗时(ms)" width="100" />
+      <el-table-column prop="error_message" label="错误信息" min-width="180" />
+      <el-table-column prop="duration_ms" label="耗时" width="90">
+        <template #default="{ row }">{{ row.duration_ms }}ms</template>
+      </el-table-column>
     </el-table>
 
-    <el-empty v-if="!results.length" description="暂无结果" />
+    <el-empty v-if="!results.length" description="暂无结果" :image-size="60" />
 
     <div v-if="job.status === 'running'" style="text-align:center;margin-top:16px">
-      <el-alert type="warning" :closable="false" title="任务执行中，自动刷新..." />
+      <el-alert type="warning" :closable="false" title="执行中，每 2 秒自动刷新..." />
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onUnmounted } from 'vue'
+import { reactive, ref, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { getJob } from '../../api/endpoints'
 import { ElMessage } from 'element-plus'
 
 const route = useRoute()
-const job = reactive({ job_id: '', status: '', total: 0, passed: 0 })
+const job = reactive({ job_id: '', status: '', total: 0, passed: 0, failed: 0, run_type: '' })
 const results = ref([])
 let timer = null
 
@@ -50,20 +59,16 @@ async function load() {
     const d = res.data.data
     Object.assign(job, d.job || {})
     results.value = d.results || []
-    if (job.status === 'completed' || job.status === 'failed') {
-      clearInterval(timer)
-    }
-  } catch {
-    ElMessage.error('加载失败')
-  }
+    if (job.status === 'completed' || job.status === 'failed') clearInterval(timer)
+  } catch { ElMessage.error('加载失败') }
 }
 
-onMounted(() => {
-  load()
-  timer = setInterval(load, 2000)
-})
-
-onUnmounted(() => {
-  clearInterval(timer)
-})
+onMounted(() => { load(); timer = setInterval(load, 2000) })
+onUnmounted(() => clearInterval(timer))
 </script>
+
+<style scoped>
+.job-summary { display: flex; gap: 32px; padding: 16px 20px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); margin-bottom: 4px; }
+.summary-item { display: flex; flex-direction: column; gap: 4px; }
+.summary-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+</style>
