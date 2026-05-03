@@ -50,7 +50,7 @@
           <div v-for="(v, k, i) in form.headers" :key="i" class="kv-row">
             <el-input :model-value="k" disabled class="kv-key" placeholder="Key" />
             <el-input v-model="form.headers[k]" placeholder="Value" />
-            <el-button type="danger" size="small" circle @click="delete form.headers[k]">✕</el-button>
+            <el-button type="danger" size="small" circle @click="delete form.headers[k]">−</el-button>
           </div>
           <el-button size="small" @click="addHeader" style="margin-top:4px">+ 添加 Header</el-button>
         </div>
@@ -67,7 +67,7 @@
             <el-option v-for="r in ruleTypes" :key="r" :value="r" :label="r" />
           </el-select>
           <el-input v-model="form.validate_rules[i][ruleKeys[i]]" :placeholder="rulePlaceholder(ruleKeys[i])" />
-          <el-button type="danger" size="small" circle @click="form.validate_rules.splice(i,1);ruleKeys.splice(i,1)">✕</el-button>
+          <el-button type="danger" size="small" circle @click="form.validate_rules.splice(i,1);ruleKeys.splice(i,1)">−</el-button>
         </div>
         <el-button size="small" @click="addRule" style="margin-top:4px">+ 添加断言</el-button>
       </div>

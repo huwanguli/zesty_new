@@ -22,7 +22,7 @@
         <template #default="{ row }">
           <el-button size="small" type="success" @click="handleRun(row)">▶ 执行</el-button>
           <el-button size="small" @click="$router.push(`/suites/${row.id}`)">详情</el-button>
-          <el-button size="small" type="danger" @click="handleDelete(row)">删</el-button>
+          <el-button size="small" type="danger" @click="handleDelete(row)">删除</el-button>
         </template>
       </el-table-column>
     </el-table>

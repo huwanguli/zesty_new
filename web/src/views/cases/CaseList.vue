@@ -28,7 +28,7 @@
         <template #default="{ row }">
           <el-button size="small" type="success" :loading="running === row.id" @click="runSingle(row)">▶ Run</el-button>
           <el-button size="small" @click="$router.push(`/cases/${row.id}`)">编辑</el-button>
-          <el-button size="small" type="danger" @click="handleDelete(row)">删</el-button>
+          <el-button size="small" type="danger" @click="handleDelete(row)">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
