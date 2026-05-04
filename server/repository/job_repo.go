@@ -170,21 +170,26 @@ type TopFailure struct {
 
 func (r *JobRepo) GetDashboardStats() (*DashboardStats, error) {
 	stats := &DashboardStats{}
-	r.db.Raw("SELECT COUNT(*) FROM test_cases").Scan(&stats.TotalCases)
-	r.db.Raw("SELECT COUNT(*) FROM test_suites").Scan(&stats.TotalSuites)
-	r.db.Raw("SELECT COUNT(*) FROM test_jobs WHERE status = 'completed'").Scan(&stats.TotalJobs)
 
-	// Pass rate
-	var passRate float64
-	r.db.Raw(`SELECT COALESCE(SUM(CASE WHEN status='passed' THEN 1 ELSE 0 END)*1.0/NULLIF(COUNT(*),0), 0) FROM job_results WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)`).Scan(&passRate)
-	stats.PassRate = passRate
+	type CountResult struct{ C int }
+	var cr CountResult
+	r.db.Raw("SELECT COUNT(*) as c FROM test_cases").Scan(&cr)
+	stats.TotalCases = cr.C
+	r.db.Raw("SELECT COUNT(*) as c FROM test_suites").Scan(&cr)
+	stats.TotalSuites = cr.C
+	r.db.Raw("SELECT COUNT(*) as c FROM test_jobs WHERE status = 'completed'").Scan(&cr)
+	stats.TotalJobs = cr.C
 
-	// Avg duration
-	var avgDur float64
-	r.db.Raw(`SELECT CAST(COALESCE(AVG(duration_ms), 0) AS DECIMAL(10,2)) FROM job_results WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)`).Scan(&avgDur)
-	stats.TotalDuration = avgDur
+	type RateResult struct{ R float64 }
+	var rr RateResult
+	r.db.Raw(`SELECT COALESCE(SUM(CASE WHEN status='passed' THEN 1 ELSE 0 END)*1.0/NULLIF(COUNT(*),0), 0) as r FROM job_results WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)`).Scan(&rr)
+	stats.PassRate = rr.R
 
-	// Trend (last 7 days)
+	type AvgResult struct{ A float64 }
+	var ar AvgResult
+	r.db.Raw(`SELECT CAST(COALESCE(AVG(duration_ms), 0) AS DECIMAL(10,2)) as a FROM job_results WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)`).Scan(&ar)
+	stats.TotalDuration = ar.A
+
 	r.db.Raw(`
 		SELECT DATE(created_at) as date, COUNT(*) as total,
 			SUM(CASE WHEN status='passed' THEN 1 ELSE 0 END) as passed,
@@ -194,7 +199,6 @@ func (r *JobRepo) GetDashboardStats() (*DashboardStats, error) {
 		GROUP BY DATE(created_at) ORDER BY date
 	`).Scan(&stats.Trend)
 
-	// Top failures
 	r.db.Raw(`
 		SELECT case_key, COUNT(*) as count
 		FROM job_results

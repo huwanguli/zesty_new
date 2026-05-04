@@ -54,7 +54,9 @@ async function load() {
   try {
     const res = await getDashboardStats()
     Object.assign(stats, res.data.data)
-  } catch {}
+  } catch (e) {
+    console.error('dashboard stats failed', e)
+  }
 }
 
 function initTrendChart() {
