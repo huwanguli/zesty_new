@@ -9,6 +9,7 @@ type TestJob struct {
 	JobType       string     `gorm:"size:16;not null;default:api" json:"job_type"`
 	RunType       string     `gorm:"size:16;not null" json:"run_type"`
 	SuiteID       *uint      `gorm:"null" json:"suite_id"`
+	ScheduleID    *uint      `gorm:"null" json:"schedule_id"`
 	Status        string     `gorm:"size:16;not null;default:pending" json:"status"`
 	Total         int        `gorm:"not null;default:0" json:"total"`
 	Passed        int        `gorm:"not null;default:0" json:"passed"`

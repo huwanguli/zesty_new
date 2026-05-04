@@ -39,6 +39,7 @@ func (h *SuiteHandler) List(c *gin.Context) {
 		model.TestSuite
 		LatestStatus string `json:"latest_status,omitempty"`
 		LatestRunAt  string `json:"latest_run_at,omitempty"`
+		LatestJobID  string `json:"latest_job_id,omitempty"`
 	}
 	result := make([]suiteWithLatest, len(suites))
 	for i, s := range suites {
@@ -46,6 +47,7 @@ func (h *SuiteHandler) List(c *gin.Context) {
 		if l, ok := latestMap[s.ID]; ok {
 			r.LatestStatus = l.Status
 			r.LatestRunAt = l.DoneAt
+			r.LatestJobID = l.JobID
 		}
 		result[i] = r
 	}

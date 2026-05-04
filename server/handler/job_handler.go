@@ -31,13 +31,13 @@ func (h *JobHandler) Run(c *gin.Context) {
 	var jobID string
 	var err error
 	if req.SuiteID != nil {
-		jobID, err = h.svc.RunSuite(*req.SuiteID, userID, req.Name)
+		jobID, err = h.svc.RunSuite(*req.SuiteID, userID, req.Name, nil)
 	} else {
 		if len(req.CaseIDs) == 0 {
 			util.BadRequest(c, "case_ids or suite_id required")
 			return
 		}
-		jobID, err = h.svc.RunJob(req.CaseIDs, userID, req.Name)
+		jobID, err = h.svc.RunJob(req.CaseIDs, userID, req.Name, nil)
 	}
 	if err != nil {
 		util.InternalError(c, err.Error())

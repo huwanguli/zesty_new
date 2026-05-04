@@ -50,7 +50,7 @@ func Setup(cfg *config.Config) (*gin.Engine, *Services) {
 	schedRepo := repository.NewScheduleRepo(db)
 	scheduler := service.NewScheduler(schedRepo, jobSvc)
 	schedSvc := service.NewScheduleService(schedRepo, scheduler)
-	schedH := handler.NewScheduleHandler(schedSvc)
+	schedH := handler.NewScheduleHandler(schedSvc, jobRepo)
 	dashH := handler.NewDashboardHandler(jobRepo)
 
 	api := r.Group("/api")

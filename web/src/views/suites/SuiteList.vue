@@ -23,7 +23,10 @@
       </el-table-column>
       <el-table-column label="最近执行" width="100">
         <template #default="{ row }">
-          <span v-if="row.latest_status" :class="'badge-'+row.latest_status">{{ row.latest_status }}</span>
+          <span v-if="row.latest_status && row.latest_job_id"
+            :class="'badge-'+row.latest_status"
+            style="cursor:pointer"
+            @click="$router.push('/jobs/'+row.latest_job_id)">{{ row.latest_status }}</span>
           <span v-else style="color:var(--text-muted);font-size:12px">—</span>
         </template>
       </el-table-column>

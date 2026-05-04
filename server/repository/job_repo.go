@@ -116,6 +116,36 @@ func (r *JobRepo) LatestBySuiteIDs(suiteIDs []uint) (map[uint]LatestSuiteJob, er
 	return m, nil
 }
 
+type LatestScheduleJob struct {
+	ScheduleID uint
+	JobID      string
+	Status     string
+	DoneAt     string
+}
+
+func (r *JobRepo) LatestByScheduleIDs(scheduleIDs []uint) (map[uint]LatestScheduleJob, error) {
+	if len(scheduleIDs) == 0 {
+		return map[uint]LatestScheduleJob{}, nil
+	}
+	var results []LatestScheduleJob
+	r.db.Raw(`
+		SELECT tj.schedule_id, tj.job_id, tj.status, COALESCE(tj.finished_at, tj.created_at) as done_at
+		FROM test_jobs tj
+		INNER JOIN (
+			SELECT schedule_id, MAX(id) as max_id
+			FROM test_jobs
+			WHERE schedule_id IN ? AND status != 'pending' AND status != 'running'
+			GROUP BY schedule_id
+		) latest ON tj.schedule_id = latest.schedule_id AND tj.id = latest.max_id
+	`, scheduleIDs).Scan(&results)
+
+	m := make(map[uint]LatestScheduleJob, len(results))
+	for _, r := range results {
+		m[r.ScheduleID] = r
+	}
+	return m, nil
+}
+
 type DailyStats struct {
 	Date   string
 	Passed int

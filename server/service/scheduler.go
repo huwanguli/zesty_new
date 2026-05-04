@@ -52,9 +52,9 @@ func (s *Scheduler) addCron(sch model.Schedule) {
 		)
 		switch sch.TargetType {
 		case "case":
-			s.jobSvc.RunJob([]uint{sch.TargetID}, sch.UserID, sch.Name)
+			s.jobSvc.RunJob([]uint{sch.TargetID}, sch.UserID, sch.Name, &sch.ID)
 		case "suite":
-			s.jobSvc.RunSuite(sch.TargetID, sch.UserID, sch.Name)
+			s.jobSvc.RunSuite(sch.TargetID, sch.UserID, sch.Name, &sch.ID)
 		}
 	})
 	if err != nil {

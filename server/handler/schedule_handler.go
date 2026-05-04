@@ -4,6 +4,8 @@ import (
 	"strconv"
 
 	"zest-server/dto"
+	"zest-server/model"
+	"zest-server/repository"
 	"zest-server/service"
 	"zest-server/util"
 
@@ -11,11 +13,12 @@ import (
 )
 
 type ScheduleHandler struct {
-	svc *service.ScheduleService
+	svc     *service.ScheduleService
+	jobRepo *repository.JobRepo
 }
 
-func NewScheduleHandler(svc *service.ScheduleService) *ScheduleHandler {
-	return &ScheduleHandler{svc: svc}
+func NewScheduleHandler(svc *service.ScheduleService, jobRepo *repository.JobRepo) *ScheduleHandler {
+	return &ScheduleHandler{svc: svc, jobRepo: jobRepo}
 }
 
 func (h *ScheduleHandler) List(c *gin.Context) {
@@ -25,7 +28,30 @@ func (h *ScheduleHandler) List(c *gin.Context) {
 		util.InternalError(c, err.Error())
 		return
 	}
-	util.Success(c, schedules)
+
+	ids := make([]uint, len(schedules))
+	for i, s := range schedules {
+		ids[i] = s.ID
+	}
+	latestMap, _ := h.jobRepo.LatestByScheduleIDs(ids)
+
+	type schedWithLatest struct {
+		model.Schedule
+		LatestStatus string `json:"latest_status,omitempty"`
+		LatestRunAt  string `json:"latest_run_at,omitempty"`
+		LatestJobID  string `json:"latest_job_id,omitempty"`
+	}
+	result := make([]schedWithLatest, len(schedules))
+	for i, s := range schedules {
+		r := schedWithLatest{Schedule: s}
+		if l, ok := latestMap[s.ID]; ok {
+			r.LatestStatus = l.Status
+			r.LatestRunAt = l.DoneAt
+			r.LatestJobID = l.JobID
+		}
+		result[i] = r
+	}
+	util.Success(c, result)
 }
 
 func (h *ScheduleHandler) Create(c *gin.Context) {

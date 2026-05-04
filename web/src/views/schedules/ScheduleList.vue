@@ -25,6 +25,21 @@
           <el-switch :model-value="row.enabled" @change="toggle(row)" size="small" />
         </template>
       </el-table-column>
+      <el-table-column label="最近执行" width="100">
+        <template #default="{ row }">
+          <span v-if="row.latest_status && row.latest_job_id"
+            :class="'badge-'+row.latest_status"
+            style="cursor:pointer"
+            @click="$router.push('/jobs/'+row.latest_job_id)">{{ row.latest_status }}</span>
+          <span v-else style="color:var(--text-muted);font-size:12px">—</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="执行时间" width="160">
+        <template #default="{ row }">
+          <span v-if="row.latest_run_at" style="color:var(--text-muted);font-size:12px">{{ row.latest_run_at }}</span>
+          <span v-else style="color:var(--text-muted);font-size:12px">—</span>
+        </template>
+      </el-table-column>
       <el-table-column label="操作" width="160">
         <template #default="{ row }">
           <el-button size="small" @click="openEdit(row)">编辑</el-button>
