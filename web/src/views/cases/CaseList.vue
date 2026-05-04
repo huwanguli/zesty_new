@@ -4,6 +4,7 @@
       <h2>用例管理</h2>
       <div style="display:flex;gap:8px">
         <el-button v-if="selected.length" type="success" @click="runSelected">执行选中 ({{ selected.length }})</el-button>
+        <el-button @click="showImport = true">导入</el-button>
         <el-button type="primary" @click="$router.push('/cases/new')">+ 创建用例</el-button>
       </div>
     </div>
@@ -36,6 +37,8 @@
     <div style="display:flex;justify-content:center;margin-top:16px" v-if="total > pageSize">
       <el-pagination v-model:current-page="page" :page-size="pageSize" :total="total" layout="prev,pager,next" @current-change="load" />
     </div>
+
+    <ImportDialog v-model="showImport" @done="load" />
   </div>
 </template>
 
@@ -44,6 +47,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getCases, deleteCase, runJob } from '../../api/endpoints'
 import { ElMessageBox, ElMessage } from 'element-plus'
+import ImportDialog from './ImportDialog.vue'
 
 const router = useRouter()
 const cases = ref([])
@@ -53,6 +57,7 @@ const total = ref(0)
 const pageSize = 20
 const selected = ref([])
 const running = ref(null)
+const showImport = ref(false)
 
 function methodClass(m) {
   return { GET: 'method-get', POST: 'method-post', PUT: 'method-put', DELETE: 'method-del' }[m] || ''

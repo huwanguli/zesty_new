@@ -36,7 +36,8 @@ func Setup(cfg *config.Config) (*gin.Engine, *Services) {
 
 	caseRepo := repository.NewCaseRepo(db)
 	caseSvc := service.NewCaseService(caseRepo)
-	caseH := handler.NewCaseHandler(caseSvc)
+	importSvc := service.NewImportService(caseSvc)
+	caseH := handler.NewCaseHandler(caseSvc, importSvc)
 
 	suiteRepo := repository.NewSuiteRepo(db)
 	suiteSvc := service.NewSuiteService(suiteRepo, caseRepo)
@@ -65,6 +66,7 @@ func Setup(cfg *config.Config) (*gin.Engine, *Services) {
 			cases.GET("", caseH.List)
 			cases.GET("/:id", caseH.Get)
 			cases.POST("", caseH.Create)
+			cases.POST("/import", caseH.Import)
 			cases.PUT("/:id", caseH.Update)
 			cases.DELETE("/:id", caseH.Delete)
 		}

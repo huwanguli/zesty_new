@@ -11,11 +11,12 @@ import (
 )
 
 type CaseHandler struct {
-	svc *service.CaseService
+	svc     *service.CaseService
+	importSvc *service.ImportService
 }
 
-func NewCaseHandler(svc *service.CaseService) *CaseHandler {
-	return &CaseHandler{svc: svc}
+func NewCaseHandler(svc *service.CaseService, importSvc *service.ImportService) *CaseHandler {
+	return &CaseHandler{svc: svc, importSvc: importSvc}
 }
 
 func (h *CaseHandler) List(c *gin.Context) {
@@ -92,4 +93,23 @@ func (h *CaseHandler) Delete(c *gin.Context) {
 		return
 	}
 	util.Success(c, nil)
+}
+
+func (h *CaseHandler) Import(c *gin.Context) {
+	var req dto.ImportReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.BadRequest(c, err.Error())
+		return
+	}
+	userID := c.GetUint("user_id")
+	result, err := h.importSvc.Import(req.Format, req.Content, req.BaseURL, userID)
+	if err != nil {
+		util.BizError(c, err.Error())
+		return
+	}
+	util.Success(c, dto.ImportResp{
+		Created: len(result.Created),
+		Skipped: result.Skipped,
+		Cases:   result.Created,
+	})
 }

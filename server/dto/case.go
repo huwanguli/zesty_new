@@ -34,3 +34,15 @@ type UpdateCaseReq struct {
 	ExtractRules  *model.JSONMap          `json:"extract_rules"`
 	Needs         *model.JSONStringArray  `json:"needs"`
 }
+
+type ImportReq struct {
+	Format  string `json:"format" binding:"required"`  // swagger / postman / url_list
+	Content string `json:"content" binding:"required"`  // JSON text or URL list
+	BaseURL string `json:"base_url"`                    // optional override
+}
+
+type ImportResp struct {
+	Created int              `json:"created"`
+	Skipped int              `json:"skipped"`
+	Cases   []model.TestCase `json:"cases"`
+}
