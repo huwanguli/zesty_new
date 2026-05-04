@@ -45,9 +45,13 @@
     </div>
 
     <template #footer v-if="preview">
-      <el-checkbox v-model="createSuite" style="margin-right:auto" label="同时创建集合" />
-      <el-button @click="preview = null">返回修改</el-button>
-      <el-button type="primary" @click="doImport" :loading="importing">确认导入 {{ preview.length }} 个用例</el-button>
+      <div style="display:flex;align-items:center;gap:8px;width:100%">
+        <el-checkbox v-model="createSuite" label="同时创建集合" />
+        <el-input v-if="createSuite" v-model="suiteName" size="small" style="width:180px" placeholder="集合名称" />
+        <div style="flex:1" />
+        <el-button @click="preview = null">返回修改</el-button>
+        <el-button type="primary" @click="doImport" :loading="importing">确认导入 {{ preview.length }} 个用例</el-button>
+      </div>
     </template>
     <template #footer v-else>
       <el-button @click="visible = false">取消</el-button>
@@ -56,7 +60,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { importCases, createSuite as apiCreateSuite, addCaseToSuite } from '../../api/endpoints'
 import { ElMessage } from 'element-plus'
 
@@ -75,6 +79,11 @@ const parseError = ref('')
 const parsing = ref(false)
 const importing = ref(false)
 const createSuite = ref(false)
+const suiteName = ref('')
+
+watch(createSuite, (val) => {
+  if (val && !suiteName.value) suiteName.value = '导入 ' + new Date().toLocaleString()
+})
 
 const placeholder = computed(() => {
   const m = {
@@ -114,7 +123,8 @@ async function doImport() {
     })
     const d = res.data.data
     if (createSuite.value && d.cases.length) {
-      const suiteRes = await apiCreateSuite({ name: '导入 ' + new Date().toLocaleString(), description: '批量导入' })
+      const name = suiteName.value || ('导入 ' + new Date().toLocaleString())
+      const suiteRes = await apiCreateSuite({ name, description: '批量导入' })
       const suiteId = suiteRes.data.data.id
       for (const c of d.cases) {
         await addCaseToSuite(suiteId, c.id).catch(() => {})
