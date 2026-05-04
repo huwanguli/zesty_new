@@ -175,17 +175,14 @@ func (r *JobRepo) GetDashboardStats() (*DashboardStats, error) {
 	r.db.Raw("SELECT COUNT(*) FROM test_jobs WHERE status = 'completed'").Scan(&stats.TotalJobs)
 
 	// Pass rate
-	var passRate struct{ P float64 }
-	r.db.Raw(`
-		SELECT COALESCE(SUM(CASE WHEN status='passed' THEN 1 ELSE 0 END)*1.0/NULLIF(COUNT(*),0), 0) as p
-		FROM job_results WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
-	`).Scan(&passRate)
-	stats.PassRate = passRate.P
+	var passRate float64
+	r.db.Raw(`SELECT COALESCE(SUM(CASE WHEN status='passed' THEN 1 ELSE 0 END)*1.0/NULLIF(COUNT(*),0), 0) FROM job_results WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)`).Scan(&passRate)
+	stats.PassRate = passRate
 
 	// Avg duration
-	var avgDur struct{ D float64 }
-	r.db.Raw(`SELECT COALESCE(AVG(duration_ms), 0) FROM job_results WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)`).Scan(&avgDur)
-	stats.TotalDuration = avgDur.D
+	var avgDur float64
+	r.db.Raw(`SELECT CAST(COALESCE(AVG(duration_ms), 0) AS DECIMAL(10,2)) FROM job_results WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)`).Scan(&avgDur)
+	stats.TotalDuration = avgDur
 
 	// Trend (last 7 days)
 	r.db.Raw(`
