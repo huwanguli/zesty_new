@@ -103,6 +103,23 @@ func (h *CaseHandler) Import(c *gin.Context) {
 		return
 	}
 	userID := c.GetUint("user_id")
+
+	if req.DryRun {
+		reqs, err := service.ParseOnly(req.Format, req.Content, req.BaseURL)
+		if err != nil {
+			util.BizError(c, err.Error())
+			return
+		}
+		cases := make([]gin.H, 0, len(reqs))
+		for _, r := range reqs {
+			cases = append(cases, gin.H{
+				"case_key": r.CaseKey, "name": r.Name, "method": r.Method, "path": r.Path,
+			})
+		}
+		util.Success(c, gin.H{"cases": cases})
+		return
+	}
+
 	result, err := h.importSvc.Import(req.Format, req.Content, req.BaseURL, userID)
 	if err != nil {
 		util.BizError(c, err.Error())

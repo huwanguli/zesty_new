@@ -23,20 +23,21 @@ func NewImportService(caseSvc *CaseService) *ImportService {
 	return &ImportService{CaseSvc: caseSvc}
 }
 
-func (s *ImportService) Import(format, content, baseURL string, userID uint) (*ImportResult, error) {
-	var reqs []dto.CreateCaseReq
-	var err error
-
+func ParseOnly(format, content, baseURL string) ([]dto.CreateCaseReq, error) {
 	switch format {
 	case "swagger":
-		reqs, err = parseSwagger(content, baseURL)
+		return parseSwagger(content, baseURL)
 	case "postman":
-		reqs, err = parsePostman(content, baseURL)
+		return parsePostman(content, baseURL)
 	case "url_list":
-		reqs, err = parseURLList(content, baseURL)
+		return parseURLList(content, baseURL)
 	default:
 		return nil, fmt.Errorf("unsupported format: %s", format)
 	}
+}
+
+func (s *ImportService) Import(format, content, baseURL string, userID uint) (*ImportResult, error) {
+	reqs, err := ParseOnly(format, content, baseURL)
 	if err != nil {
 		return nil, err
 	}

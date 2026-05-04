@@ -39,6 +39,7 @@ type ImportReq struct {
 	Format  string `json:"format" binding:"required"`  // swagger / postman / url_list
 	Content string `json:"content" binding:"required"`  // JSON text or URL list
 	BaseURL string `json:"base_url"`                    // optional override
+	DryRun  bool   `json:"dry_run"`                    // true = only parse, don't create
 }
 
 type ImportResp struct {

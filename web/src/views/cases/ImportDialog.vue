@@ -50,7 +50,7 @@
       <el-button type="primary" @click="doImport" :loading="importing">确认导入 {{ preview.length }} 个用例</el-button>
     </template>
     <template #footer v-else>
-      <el-button @click="$emit('close')">取消</el-button>
+      <el-button @click="visible = false">取消</el-button>
     </template>
   </el-dialog>
 </template>
@@ -94,6 +94,7 @@ async function doParse() {
       format: format.value,
       content: content.value,
       base_url: baseURL.value,
+      dry_run: true,
     })
     preview.value = res.data.data.cases || []
   } catch (e) {
