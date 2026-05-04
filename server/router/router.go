@@ -37,13 +37,13 @@ func Setup(cfg *config.Config) (*gin.Engine, *Services) {
 	caseRepo := repository.NewCaseRepo(db)
 	caseSvc := service.NewCaseService(caseRepo)
 	importSvc := service.NewImportService(caseSvc)
-	caseH := handler.NewCaseHandler(caseSvc, importSvc)
+	jobRepo := repository.NewJobRepo(db)
+	caseH := handler.NewCaseHandler(caseSvc, importSvc, jobRepo)
 
 	suiteRepo := repository.NewSuiteRepo(db)
 	suiteSvc := service.NewSuiteService(suiteRepo, caseRepo)
-	suiteH := handler.NewSuiteHandler(suiteSvc)
+	suiteH := handler.NewSuiteHandler(suiteSvc, jobRepo)
 
-	jobRepo := repository.NewJobRepo(db)
 	jobSvc := service.NewJobService(jobRepo, caseRepo, suiteRepo)
 	jobH := handler.NewJobHandler(jobSvc)
 
@@ -51,6 +51,7 @@ func Setup(cfg *config.Config) (*gin.Engine, *Services) {
 	scheduler := service.NewScheduler(schedRepo, jobSvc)
 	schedSvc := service.NewScheduleService(schedRepo, scheduler)
 	schedH := handler.NewScheduleHandler(schedSvc)
+	dashH := handler.NewDashboardHandler(jobRepo)
 
 	api := r.Group("/api")
 	{
@@ -98,6 +99,12 @@ func Setup(cfg *config.Config) (*gin.Engine, *Services) {
 			schedules.POST("", schedH.Create)
 			schedules.PUT("/:id", schedH.Update)
 			schedules.DELETE("/:id", schedH.Delete)
+		}
+
+		dash := api.Group("/dashboard")
+		dash.Use(middleware.AuthRequired())
+		{
+			dash.GET("/stats", dashH.Stats)
 		}
 	}
 

@@ -21,6 +21,18 @@
       <el-table-column label="fail_fast" width="100">
         <template #default="{ row }"><el-tag :type="row.fail_fast ? 'danger' : 'info'" size="small">{{ row.fail_fast ? 'ON' : 'OFF' }}</el-tag></template>
       </el-table-column>
+      <el-table-column label="最近执行" width="100">
+        <template #default="{ row }">
+          <span v-if="row.latest_status" :class="'badge-'+row.latest_status">{{ row.latest_status }}</span>
+          <span v-else style="color:var(--text-muted);font-size:12px">—</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="执行时间" width="160">
+        <template #default="{ row }">
+          <span v-if="row.latest_run_at" style="color:var(--text-muted);font-size:12px">{{ row.latest_run_at }}</span>
+          <span v-else style="color:var(--text-muted);font-size:12px">—</span>
+        </template>
+      </el-table-column>
       <el-table-column label="操作" width="260" fixed="right">
         <template #default="{ row }">
           <el-button size="small" type="success" @click="handleRun(row)">▶ 执行</el-button>

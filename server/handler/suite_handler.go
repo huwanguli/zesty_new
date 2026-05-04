@@ -4,6 +4,8 @@ import (
 	"strconv"
 
 	"zest-server/dto"
+	"zest-server/model"
+	"zest-server/repository"
 	"zest-server/service"
 	"zest-server/util"
 
@@ -11,11 +13,12 @@ import (
 )
 
 type SuiteHandler struct {
-	svc *service.SuiteService
+	svc     *service.SuiteService
+	jobRepo *repository.JobRepo
 }
 
-func NewSuiteHandler(svc *service.SuiteService) *SuiteHandler {
-	return &SuiteHandler{svc: svc}
+func NewSuiteHandler(svc *service.SuiteService, jobRepo *repository.JobRepo) *SuiteHandler {
+	return &SuiteHandler{svc: svc, jobRepo: jobRepo}
 }
 
 func (h *SuiteHandler) List(c *gin.Context) {
@@ -25,7 +28,28 @@ func (h *SuiteHandler) List(c *gin.Context) {
 		util.InternalError(c, err.Error())
 		return
 	}
-	util.Success(c, suites)
+
+	ids := make([]uint, len(suites))
+	for i, s := range suites {
+		ids[i] = s.ID
+	}
+	latestMap, _ := h.jobRepo.LatestBySuiteIDs(ids)
+
+	type suiteWithLatest struct {
+		model.TestSuite
+		LatestStatus string `json:"latest_status,omitempty"`
+		LatestRunAt  string `json:"latest_run_at,omitempty"`
+	}
+	result := make([]suiteWithLatest, len(suites))
+	for i, s := range suites {
+		r := suiteWithLatest{TestSuite: s}
+		if l, ok := latestMap[s.ID]; ok {
+			r.LatestStatus = l.Status
+			r.LatestRunAt = l.DoneAt
+		}
+		result[i] = r
+	}
+	util.Success(c, result)
 }
 
 func (h *SuiteHandler) Get(c *gin.Context) {

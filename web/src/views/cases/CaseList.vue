@@ -23,14 +23,27 @@
       <el-table-column label="地址" min-width="280">
         <template #default="{ row }"><span style="color:var(--text-muted);font-size:12px;font-family:var(--font-mono)">{{ row.base_url }}{{ row.path }}</span></template>
       </el-table-column>
-      <el-table-column label="操作" width="240" fixed="right">
+      <el-table-column label="最近执行" width="100">
         <template #default="{ row }">
-          <el-button size="small" type="success" :loading="running === row.id" @click="runSingle(row)">▶ Run</el-button>
+          <span v-if="row.latest_status" :class="'badge-'+row.latest_status">{{ row.latest_status }}</span>
+          <span v-else style="color:var(--text-muted);font-size:12px">—</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="执行时间" width="160">
+        <template #default="{ row }">
+          <span v-if="row.latest_run_at" style="color:var(--text-muted);font-size:12px">{{ row.latest_run_at }}</span>
+          <span v-else style="color:var(--text-muted);font-size:12px">—</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="200" fixed="right">
+        <template #default="{ row }">
+          <el-button size="small" type="success" :loading="running === row.id" @click="runSingle(row)">▶</el-button>
           <el-button size="small" @click="$router.push(`/cases/${row.id}`)">编辑</el-button>
           <el-button size="small" type="danger" @click="handleDelete(row)">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
+    <el-empty v-if="!cases.length && !loading" description="暂无用例" :image-size="60" />
 
     <div style="display:flex;justify-content:center;margin-top:16px" v-if="total > pageSize">
       <el-pagination v-model:current-page="page" :page-size="pageSize" :total="total" layout="prev,pager,next" @current-change="load" />

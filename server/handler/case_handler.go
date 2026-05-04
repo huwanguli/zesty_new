@@ -4,6 +4,8 @@ import (
 	"strconv"
 
 	"zest-server/dto"
+	"zest-server/model"
+	"zest-server/repository"
 	"zest-server/service"
 	"zest-server/util"
 
@@ -11,12 +13,13 @@ import (
 )
 
 type CaseHandler struct {
-	svc     *service.CaseService
+	svc       *service.CaseService
 	importSvc *service.ImportService
+	jobRepo   *repository.JobRepo
 }
 
-func NewCaseHandler(svc *service.CaseService, importSvc *service.ImportService) *CaseHandler {
-	return &CaseHandler{svc: svc, importSvc: importSvc}
+func NewCaseHandler(svc *service.CaseService, importSvc *service.ImportService, jobRepo *repository.JobRepo) *CaseHandler {
+	return &CaseHandler{svc: svc, importSvc: importSvc, jobRepo: jobRepo}
 }
 
 func (h *CaseHandler) List(c *gin.Context) {
@@ -29,7 +32,28 @@ func (h *CaseHandler) List(c *gin.Context) {
 		util.InternalError(c, err.Error())
 		return
 	}
-	util.Success(c, gin.H{"list": cases, "total": total})
+
+	keys := make([]string, len(cases))
+	for i, tc := range cases {
+		keys[i] = tc.CaseKey
+	}
+	latestMap, _ := h.jobRepo.LatestByCaseKeys(keys)
+
+	type caseWithLatest struct {
+		model.TestCase
+		LatestStatus string `json:"latest_status,omitempty"`
+		LatestRunAt  string `json:"latest_run_at,omitempty"`
+	}
+	result := make([]caseWithLatest, len(cases))
+	for i, tc := range cases {
+		r := caseWithLatest{TestCase: tc}
+		if l, ok := latestMap[tc.CaseKey]; ok {
+			r.LatestStatus = l.Status
+			r.LatestRunAt = l.DoneAt
+		}
+		result[i] = r
+	}
+	util.Success(c, gin.H{"list": result, "total": total})
 }
 
 func (h *CaseHandler) Get(c *gin.Context) {
