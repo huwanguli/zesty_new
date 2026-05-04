@@ -1,8 +1,11 @@
 <template>
   <div>
-    <div class="page-header"><h2>执行任务</h2></div>
+    <div class="page-header">
+      <h2>执行任务</h2>
+      <el-input v-model="search" placeholder="搜索名称..." size="small" style="width:180px" clearable />
+    </div>
 
-    <el-table :data="jobs" stripe v-loading="loading">
+    <el-table :data="filteredJobs" stripe v-loading="loading">
       <el-table-column prop="name" label="名称" min-width="160">
         <template #default="{ row }">
           <span v-if="row.name" style="color:var(--text-primary);font-weight:500">{{ row.name }}</span>
@@ -37,10 +40,16 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { getJobs } from '../../api/endpoints'
 const jobs = ref([]); const loading = ref(false)
 const page = ref(1); const total = ref(0); const pageSize = 20
+const search = ref('')
+const filteredJobs = computed(() => {
+  if (!search.value) return jobs.value
+  const q = search.value.toLowerCase()
+  return jobs.value.filter(j => (j.name || '').toLowerCase().includes(q) || (j.job_id || '').toLowerCase().includes(q))
+})
 
 async function load() {
   loading.value = true

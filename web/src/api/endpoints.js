@@ -3,7 +3,7 @@ import api from './index'
 export const login = (data) => api.post('/auth/login', data)
 export const register = (data) => api.post('/auth/register', data)
 
-export const getCases = (page = 1, pageSize = 20) => api.get('/cases', { params: { page, page_size: pageSize } })
+export const getCases = (page = 1, pageSize = 20, search = '') => api.get('/cases', { params: { page, page_size: pageSize, search } })
 export const getCase = (id) => api.get(`/cases/${id}`)
 export const createCase = (data) => api.post('/cases', data)
 export const importCases = (data) => api.post('/cases/import', data)

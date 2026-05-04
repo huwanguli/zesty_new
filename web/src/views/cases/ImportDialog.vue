@@ -45,6 +45,7 @@
     </div>
 
     <template #footer v-if="preview">
+      <el-checkbox v-model="createSuite" style="margin-right:auto" label="同时创建集合" />
       <el-button @click="preview = null">返回修改</el-button>
       <el-button type="primary" @click="doImport" :loading="importing">确认导入 {{ preview.length }} 个用例</el-button>
     </template>
@@ -56,7 +57,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { importCases } from '../../api/endpoints'
+import { importCases, createSuite as apiCreateSuite, addCaseToSuite } from '../../api/endpoints'
 import { ElMessage } from 'element-plus'
 
 const props = defineProps({ modelValue: Boolean })
@@ -73,6 +74,7 @@ const preview = ref(null)
 const parseError = ref('')
 const parsing = ref(false)
 const importing = ref(false)
+const createSuite = ref(false)
 
 const placeholder = computed(() => {
   const m = {
@@ -110,7 +112,16 @@ async function doImport() {
       base_url: baseURL.value,
     })
     const d = res.data.data
-    ElMessage.success(`导入成功，创建 ${d.created} 个用例` + (d.skipped ? `，跳过 ${d.skipped} 个` : ''))
+    if (createSuite.value && d.cases.length) {
+      const suiteRes = await apiCreateSuite({ name: '导入 ' + new Date().toLocaleString(), description: '批量导入' })
+      const suiteId = suiteRes.data.data.id
+      for (const c of d.cases) {
+        await addCaseToSuite(suiteId, c.id).catch(() => {})
+      }
+      ElMessage.success(`导入 ${d.created} 个用例并创建集合，${d.skipped ? '跳过 ' + d.skipped + ' 个' : ''}`)
+    } else {
+      ElMessage.success(`导入成功，创建 ${d.created} 个用例` + (d.skipped ? `，跳过 ${d.skipped} 个` : ''))
+    }
     emit('done')
     visible.value = false
   } catch (e) {

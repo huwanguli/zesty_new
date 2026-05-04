@@ -2,10 +2,13 @@
   <div>
     <div class="page-header">
       <h2>定时任务</h2>
-      <el-button type="primary" @click="openCreate">+ 创建任务</el-button>
+      <div style="display:flex;gap:8px">
+        <el-input v-model="search" placeholder="搜索名称..." size="small" style="width:180px" clearable />
+        <el-button type="primary" @click="openCreate">+ 创建任务</el-button>
+      </div>
     </div>
 
-    <el-table :data="schedules" stripe v-loading="loading">
+    <el-table :data="filteredSchedules" stripe v-loading="loading">
       <el-table-column prop="name" label="任务名称" min-width="140" />
       <el-table-column label="目标" min-width="180">
         <template #default="{ row }">
@@ -84,12 +87,18 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { getSchedules, createSchedule, updateSchedule, deleteSchedule, getCases, getSuites } from '../../api/endpoints'
 import { ElMessageBox, ElMessage } from 'element-plus'
 
 const schedules = ref([])
 const loading = ref(false)
+const search = ref('')
+const filteredSchedules = computed(() => {
+  if (!search.value) return schedules.value
+  const q = search.value.toLowerCase()
+  return schedules.value.filter(s => s.name.toLowerCase().includes(q) || (s.cron_expr || '').toLowerCase().includes(q))
+})
 const showDialog = ref(false)
 const saving = ref(false)
 const editing = ref(false)

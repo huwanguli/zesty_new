@@ -18,9 +18,9 @@ func NewCaseService(repo *repository.CaseRepo) *CaseService {
 	return &CaseService{repo: repo}
 }
 
-func (s *CaseService) List(userID uint, page, pageSize int) ([]model.TestCase, int64, error) {
+func (s *CaseService) List(userID uint, search string, page, pageSize int) ([]model.TestCase, int64, error) {
 	offset := (page - 1) * pageSize
-	return s.repo.List(userID, offset, pageSize)
+	return s.repo.List(userID, search, offset, pageSize)
 }
 
 func (s *CaseService) FindByID(id uint, userID uint) (*model.TestCase, error) {

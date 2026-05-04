@@ -12,10 +12,14 @@ type CaseRepo struct {
 
 func NewCaseRepo(db *gorm.DB) *CaseRepo { return &CaseRepo{db: db} }
 
-func (r *CaseRepo) List(userID uint, offset, limit int) ([]model.TestCase, int64, error) {
+func (r *CaseRepo) List(userID uint, search string, offset, limit int) ([]model.TestCase, int64, error) {
 	var cases []model.TestCase
 	var total int64
 	query := r.db.Model(&model.TestCase{}).Where("user_id = ?", userID)
+	if search != "" {
+		like := "%" + search + "%"
+		query = query.Where("case_key LIKE ? OR name LIKE ? OR path LIKE ? OR base_url LIKE ?", like, like, like, like)
+	}
 	query.Count(&total)
 	err := query.Order("created_at desc").Offset(offset).Limit(limit).Find(&cases).Error
 	return cases, total, err

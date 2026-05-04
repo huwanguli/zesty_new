@@ -22,8 +22,9 @@ func NewCaseHandler(svc *service.CaseService, importSvc *service.ImportService) 
 func (h *CaseHandler) List(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(c.DefaultQuery("page_size", "20"))
+	search := c.Query("search")
 	userID := c.GetUint("user_id")
-	cases, total, err := h.svc.List(userID, page, pageSize)
+	cases, total, err := h.svc.List(userID, search, page, pageSize)
 	if err != nil {
 		util.InternalError(c, err.Error())
 		return

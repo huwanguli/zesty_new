@@ -4,6 +4,8 @@
       <h2>用例管理</h2>
       <div style="display:flex;gap:8px">
         <el-button v-if="selected.length" type="success" @click="runSelected">执行选中 ({{ selected.length }})</el-button>
+        <el-button v-if="selected.length" type="danger" @click="batchDelete">删除选中 ({{ selected.length }})</el-button>
+        <el-input v-model="search" placeholder="搜索标识/名称/路径..." size="small" style="width:200px" clearable @input="onSearch" />
         <el-button @click="showImport = true">导入</el-button>
         <el-button type="primary" @click="$router.push('/cases/new')">+ 创建用例</el-button>
       </div>
@@ -16,14 +18,10 @@
       </el-table-column>
       <el-table-column prop="name" label="名称" min-width="160" />
       <el-table-column prop="method" label="方法" width="70">
-        <template #default="{ row }">
-          <span :class="methodClass(row.method)" class="method-tag">{{ row.method }}</span>
-        </template>
+        <template #default="{ row }"><span :class="methodClass(row.method)" class="method-tag">{{ row.method }}</span></template>
       </el-table-column>
       <el-table-column label="地址" min-width="280">
-        <template #default="{ row }">
-          <span style="color:var(--text-muted);font-size:12px;font-family:var(--font-mono)">{{ row.base_url }}{{ row.path }}</span>
-        </template>
+        <template #default="{ row }"><span style="color:var(--text-muted);font-size:12px;font-family:var(--font-mono)">{{ row.base_url }}{{ row.path }}</span></template>
       </el-table-column>
       <el-table-column label="操作" width="240" fixed="right">
         <template #default="{ row }">
@@ -58,6 +56,8 @@ const pageSize = 20
 const selected = ref([])
 const running = ref(null)
 const showImport = ref(false)
+const search = ref('')
+let searchTimer = null
 
 function methodClass(m) {
   return { GET: 'method-get', POST: 'method-post', PUT: 'method-put', DELETE: 'method-del' }[m] || ''
@@ -66,13 +66,19 @@ function methodClass(m) {
 async function load() {
   loading.value = true
   try {
-    const res = await getCases(page.value, pageSize)
+    const res = await getCases(page.value, pageSize, search.value)
     cases.value = res.data.data.list || res.data.data || []
     total.value = res.data.data.total || 0
+    selected.value = []
   } finally { loading.value = false }
 }
 
 function onSelect(rows) { selected.value = rows }
+
+function onSearch() {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => { page.value = 1; load() }, 300)
+}
 
 async function runSingle(row) {
   running.value = row.id
@@ -96,6 +102,17 @@ async function runSelected() {
   }
 }
 
+async function batchDelete() {
+  try {
+    await ElMessageBox.confirm(`确定删除选中的 ${selected.value.length} 个用例？`, '确认', { type: 'warning' })
+    for (const row of selected.value) {
+      await deleteCase(row.id).catch(() => {})
+    }
+    ElMessage.success('已删除')
+    load()
+  } catch {}
+}
+
 async function handleDelete(row) {
   try {
     await ElMessageBox.confirm(`确定删除用例 "${row.name}"？`, '确认', { type: 'warning' })
@@ -109,10 +126,7 @@ onMounted(load)
 </script>
 
 <style scoped>
-.method-tag {
-  display: inline-block; padding: 1px 6px; border-radius: 3px;
-  font-size: 11px; font-weight: 700; font-family: var(--font-mono); letter-spacing: 0.5px;
-}
+.method-tag { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 11px; font-weight: 700; font-family: var(--font-mono); letter-spacing: 0.5px; }
 .method-get { color: var(--green); background: var(--green-dim); }
 .method-post { color: var(--accent); background: var(--accent-dim); }
 .method-put { color: var(--orange); background: var(--orange-dim); }

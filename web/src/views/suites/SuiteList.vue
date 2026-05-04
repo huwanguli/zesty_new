@@ -2,10 +2,13 @@
   <div>
     <div class="page-header">
       <h2>集合管理</h2>
-      <el-button type="primary" @click="openCreate">+ 创建集合</el-button>
+      <div style="display:flex;gap:8px">
+        <el-input v-model="search" placeholder="搜索名称..." size="small" style="width:180px" clearable />
+        <el-button type="primary" @click="openCreate">+ 创建集合</el-button>
+      </div>
     </div>
 
-    <el-table :data="suites" stripe v-loading="loading">
+    <el-table :data="filteredSuites" stripe v-loading="loading">
       <el-table-column label="名称" min-width="160">
         <template #default="{ row }">
           <a class="suite-name-link" @click.prevent="$router.push(`/suites/${row.id}`)">{{ row.name }}</a>
@@ -66,7 +69,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getSuites, createSuite, deleteSuite, runJob, getCases } from '../../api/endpoints'
 import { ElMessageBox, ElMessage } from 'element-plus'
@@ -74,6 +77,12 @@ import { ElMessageBox, ElMessage } from 'element-plus'
 const router = useRouter()
 const suites = ref([])
 const loading = ref(false)
+const search = ref('')
+const filteredSuites = computed(() => {
+  if (!search.value) return suites.value
+  const q = search.value.toLowerCase()
+  return suites.value.filter(s => s.name.toLowerCase().includes(q) || (s.description || '').toLowerCase().includes(q))
+})
 const showCreate = ref(false)
 const creating = ref(false)
 const allCases = ref([])
