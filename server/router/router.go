@@ -91,8 +91,10 @@ func Setup(cfg *config.Config) (*gin.Engine, *Services) {
 			jobs.GET("", jobH.List)
 			jobs.POST("/run", jobH.Run)
 			jobs.GET("/:id", jobH.Status)
-			jobs.GET("/:id/report", jobH.Report)
 		}
+
+		// Report is public — opens in new browser tab without token
+		api.GET("/jobs/:id/report", jobH.Report)
 
 		schedules := api.Group("/schedules")
 		schedules.Use(middleware.AuthRequired())
