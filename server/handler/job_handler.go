@@ -74,8 +74,16 @@ func (h *JobHandler) Report(c *gin.Context) {
 	jobID := c.Param("id")
 	html, err := h.reportSvc.GetReport(jobID)
 	if err != nil {
-		util.NotFound(c, "report not found")
-		return
+		// Try generating on the fly if file doesn't exist
+		if _, genErr := h.reportSvc.Generate(jobID); genErr != nil {
+			util.NotFound(c, "report not found")
+			return
+		}
+		html, err = h.reportSvc.GetReport(jobID)
+		if err != nil {
+			util.NotFound(c, "report not found")
+			return
+		}
 	}
 	c.Data(http.StatusOK, "text/html; charset=utf-8", html)
 }
