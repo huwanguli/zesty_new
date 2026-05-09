@@ -2,7 +2,10 @@
   <div>
     <div class="page-header">
       <h2>任务详情</h2>
-      <span :class="'badge-'+job.status" style="font-size:14px;padding:4px 12px">{{ job.status }}</span>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span :class="'badge-'+job.status" style="font-size:14px;padding:4px 12px">{{ job.status }}</span>
+        <el-button v-if="job.status === 'completed'" size="small" @click="openReport">下载报告</el-button>
+      </div>
     </div>
 
     <div class="job-summary">
@@ -76,6 +79,11 @@ async function load() {
 
 onMounted(() => { load(); timer = setInterval(load, 2000) })
 onUnmounted(() => clearInterval(timer))
+
+function openReport() {
+  const base = 'http://localhost:9090'
+  window.open(`${base}/api/jobs/${route.params.id}/report`)
+}
 
 function formatResp(snapshot) {
   try {

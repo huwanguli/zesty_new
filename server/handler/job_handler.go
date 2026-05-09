@@ -7,14 +7,16 @@ import (
 	"zest-server/util"
 
 	"github.com/gin-gonic/gin"
+	"net/http"
 )
 
 type JobHandler struct {
-	svc *service.JobService
+	svc       *service.JobService
+	reportSvc *service.ReportService
 }
 
-func NewJobHandler(svc *service.JobService) *JobHandler {
-	return &JobHandler{svc: svc}
+func NewJobHandler(svc *service.JobService, reportSvc *service.ReportService) *JobHandler {
+	return &JobHandler{svc: svc, reportSvc: reportSvc}
 }
 
 func (h *JobHandler) Run(c *gin.Context) {
@@ -66,4 +68,14 @@ func (h *JobHandler) List(c *gin.Context) {
 		return
 	}
 	util.Success(c, gin.H{"list": jobs, "total": total})
+}
+
+func (h *JobHandler) Report(c *gin.Context) {
+	jobID := c.Param("id")
+	html, err := h.reportSvc.GetReport(jobID)
+	if err != nil {
+		util.NotFound(c, "report not found")
+		return
+	}
+	c.Data(http.StatusOK, "text/html; charset=utf-8", html)
 }

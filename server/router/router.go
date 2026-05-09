@@ -44,8 +44,9 @@ func Setup(cfg *config.Config) (*gin.Engine, *Services) {
 	suiteSvc := service.NewSuiteService(suiteRepo, caseRepo)
 	suiteH := handler.NewSuiteHandler(suiteSvc, jobRepo)
 
-	jobSvc := service.NewJobService(jobRepo, caseRepo, suiteRepo)
-	jobH := handler.NewJobHandler(jobSvc)
+	reportSvc := service.NewReportService(jobRepo, "reports", "")
+	jobSvc := service.NewJobService(jobRepo, caseRepo, suiteRepo, reportSvc)
+	jobH := handler.NewJobHandler(jobSvc, reportSvc)
 
 	schedRepo := repository.NewScheduleRepo(db)
 	scheduler := service.NewScheduler(schedRepo, jobSvc)
@@ -90,6 +91,7 @@ func Setup(cfg *config.Config) (*gin.Engine, *Services) {
 			jobs.GET("", jobH.List)
 			jobs.POST("/run", jobH.Run)
 			jobs.GET("/:id", jobH.Status)
+			jobs.GET("/:id/report", jobH.Report)
 		}
 
 		schedules := api.Group("/schedules")

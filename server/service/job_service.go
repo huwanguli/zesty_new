@@ -15,10 +15,11 @@ type JobService struct {
 	jobRepo   *repository.JobRepo
 	caseRepo  *repository.CaseRepo
 	suiteRepo *repository.SuiteRepo
+	reportSvc *ReportService
 }
 
-func NewJobService(jobRepo *repository.JobRepo, caseRepo *repository.CaseRepo, suiteRepo *repository.SuiteRepo) *JobService {
-	return &JobService{jobRepo: jobRepo, caseRepo: caseRepo, suiteRepo: suiteRepo}
+func NewJobService(jobRepo *repository.JobRepo, caseRepo *repository.CaseRepo, suiteRepo *repository.SuiteRepo, reportSvc *ReportService) *JobService {
+	return &JobService{jobRepo: jobRepo, caseRepo: caseRepo, suiteRepo: suiteRepo, reportSvc: reportSvc}
 }
 
 func (s *JobService) RunJob(caseIDs []uint, userID uint, name string, scheduleID *uint) (string, error) {
@@ -164,6 +165,9 @@ func (s *JobService) HandleResult(result *mq.ResultMsg) {
 		job.Failed = result.Failed
 		job.Skipped = result.Skipped
 		_ = s.jobRepo.UpdateJob(job)
+		if s.reportSvc != nil {
+			s.reportSvc.Generate(result.JobID)
+		}
 	}
 }
 

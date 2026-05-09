@@ -31,6 +31,7 @@ Thumbs.db
 # Reports (generated)
 api_test/reports/
 server/reports/
+server/reports/*.html
 
 # Local config (override)
 config.local.yaml
